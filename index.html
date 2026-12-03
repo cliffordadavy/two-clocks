@@ -30,6 +30,12 @@
 
     <main class="grid">
       <section class="col-left" id="view-convert" aria-label="Convert a time">
+        <div class="install-note phone-only" id="installNote" hidden>
+          <img src="/icons/icon-192.png" alt="" width="40" height="40" />
+          <div><b>Put Two Clocks on your Home Screen</b><p id="installNoteText"></p></div>
+          <button class="chip on" id="installNoteBtn" hidden>Install</button>
+          <button class="note-x" id="installNoteClose" aria-label="Hide this note">×</button>
+        </div>
         <div class="card" id="inputCard"></div>
         <div class="result" id="result" aria-live="polite"></div>
         <div class="track phone-only" id="track"></div>
