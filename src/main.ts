@@ -20,29 +20,33 @@ import { openFloat } from './float';
 import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
 import { sunDay, daylight, type SunDay } from './sky';
 import { weatherAt, type Weather } from './weather';
-import { dialSvg, skyState, skySvg, weatherIconSvg, type SkyState } from './skyart';
+import { dialSvg, weatherIconSvg } from './skyart';
 
 // ---------- state ----------
 const viewerZone = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TO);
 const prefs = loadPrefs({
-  from: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
-  to: viewerZone,
+  from: viewerZone,
+  to: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: [],
 });
+// The app opens from where you are, at the current time, compared with your last other place.
+const savedTo = canonicalZone(prefs.to), savedFrom = canonicalZone(prefs.from);
 const state = {
-  from: canonicalZone(prefs.from),
-  to: canonicalZone(prefs.to),
+  from: viewerZone,
+  to: savedTo !== viewerZone ? savedTo : savedFrom !== viewerZone ? savedFrom : viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: prefs.recent.map(canonicalZone),
-  ...defaultDateTime(prefs.from),
+  /** true while the time follows the clock; changing the date or time turns it off, the Now button turns it back on. */
+  live: true,
+  ...nowIn(viewerZone),
 };
 let meetings = loadMeetings();
 let shared = loadShared();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function defaultDateTime(zone: string) {
-  const next = DateTime.now().setZone(zone).plus({ hours: 1 }).startOf('hour');
-  return { date: next.toISODate()!, time: next.toFormat('HH:mm') };
+function nowIn(zone: string) {
+  const now = DateTime.now().setZone(zone);
+  return { date: now.toISODate()!, time: now.toFormat('HH:mm') };
 }
 
 const fromZone = () => state.from;
@@ -158,17 +162,39 @@ function renderInput() {
     <div class="row">
       <label class="field"><span>Date</span><input type="date" id="dateIn" value="${state.date}" required></label>
       <label class="field"><span>Time</span><input type="time" id="timeIn" value="${state.time}" required></label>
+      <button type="button" class="nowbtn" id="nowBtn" aria-pressed="${state.live}" title="Use the current time">Now</button>
     </div>`;
   bindPicker('from', (id) => setPlaces(id, state.to));
   bindPicker('to', (id) => setPlaces(state.from, id));
   $('inputCard').querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => (b.onclick = () => { remember(b.dataset.zone!); setPlaces(b.dataset.zone!, state.to); }));
-  $<HTMLInputElement>('dateIn').oninput = (e) => { state.date = (e.target as HTMLInputElement).value; renderOutput(); };
-  $<HTMLInputElement>('timeIn').oninput = (e) => { state.time = (e.target as HTMLInputElement).value; renderOutput(); };
+  $<HTMLInputElement>('dateIn').oninput = (e) => { state.date = (e.target as HTMLInputElement).value; setLive(false); renderOutput(); };
+  $<HTMLInputElement>('timeIn').oninput = (e) => { state.time = (e.target as HTMLInputElement).value; setLive(false); renderOutput(); };
+  $('nowBtn').onclick = () => { setLive(true); tickNow(true); };
 }
+
+function setLive(on: boolean) {
+  state.live = on;
+  document.getElementById('nowBtn')?.setAttribute('aria-pressed', String(on));
+}
+
+/** While Now is on, keep the date and time on the current minute in the From place. */
+function tickNow(force = false) {
+  if (!state.live) return;
+  const n = nowIn(state.from);
+  if (!force && n.date === state.date && n.time === state.time) return;
+  Object.assign(state, n);
+  const d = document.getElementById('dateIn') as HTMLInputElement | null, t = document.getElementById('timeIn') as HTMLInputElement | null;
+  if (d) d.value = n.date;
+  if (t) t.value = n.time;
+  renderOutput();
+}
+window.setInterval(() => tickNow(), 10_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickNow(); });
 
 function setPlaces(from: string, to: string) {
   state.from = from;
   state.to = to;
+  if (state.live) Object.assign(state, nowIn(from));
   refreshMark?.();
   savePlaces();
   renderInput();
@@ -192,33 +218,6 @@ function barHtml(kinds: HourKind[], marker: number, extra = '', said = ''): stri
 
 const ticks = `<div class="tickrow" aria-hidden="true"><span>12a</span><span>6a</span><span>noon</span><span>6p</span><span>12a</span></div>`;
 
-// ---------- the moving sky behind the app ----------
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-let skyKey = '';
-let lastSky: SkyState | null = null;
-function paintSky(st: SkyState) {
-  lastSky = st;
-  const host = document.getElementById('skybg');
-  if (!host) return;
-  const W = Math.max(320, Math.round(window.innerWidth)), H = Math.max(480, Math.round(window.innerHeight));
-  const key = `${W}x${H}|${st.day.toFixed(2)}|${st.dusk.toFixed(2)}|${st.sunPath?.toFixed(2)}|${st.sky}`;
-  if (key === skyKey) return;
-  skyKey = key;
-  const layer = document.createElement('div');
-  layer.className = 'sky-layer';
-  layer.innerHTML = skySvg(st, W, H);
-  host.appendChild(layer);
-  const old = [...host.children].slice(0, -1) as HTMLElement[];
-  if (reduceMotion.matches || !old.length) { old.forEach((o) => o.remove()); layer.classList.add('in'); return; }
-  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('in')));
-  setTimeout(() => old.forEach((o) => o.remove()), 900);
-}
-let resizeTimer = 0;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(() => lastSky && paintSky(lastSky), 200);
-});
-
 const useFahrenheit = /-(US|LR|MM|BS|BZ|KY|PW|FM|MH)$/i.test(navigator.language || '');
 const tempText = (c: number) => (useFahrenheit ? `${Math.round(c * 9 / 5 + 32)}°F` : `${c}°C`);
 function sunText(sun: SunDay | null, to: DateTime): string {
@@ -227,7 +226,7 @@ function sunText(sun: SunDay | null, to: DateTime): string {
   if (sun.kind === 'polar-night') return `<span>Sun stays down all day</span>`;
   const at = (m: number) => fmtTime(to.startOf('day').plus({ minutes: m }));
   // Small sun-on-the-horizon icons keep the line short enough for the weather on phones; the words stay for screen readers.
-  const icon = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 18a5 5 0 0 1 10 0" fill="none" stroke="#FFC75A" stroke-width="2" stroke-linecap="round"/><path d="${up ? 'M12 3v6M9 6l3-3 3 3' : 'M12 3v6M9 6l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const icon = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 18a5 5 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="${up ? 'M12 3v6M9 6l3-3 3 3' : 'M12 3v6M9 6l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `<span title="Sunrise">${icon(true)}<span class="vh">Sunrise </span><b>${at(sun.rise!)}</b></span>` +
     `<span title="Sunset">${icon(false)}<span class="vh">Sunset </span><b>${at(sun.set!)}</b></span>`;
 }
@@ -254,18 +253,20 @@ function renderOutput() {
   if (offTo) offTo.textContent = offText(c.to);
   const dayWords = c.dayShift === 0 ? 'the same day' : c.dayShift === 1 ? 'the next day' : c.dayShift === -1 ? 'the day before' : `${Math.abs(c.dayShift)} days ${c.dayShift > 0 ? 'later' : 'earlier'}`;
   result.innerHTML = `
-    <div class="dial" id="dial">${dialSvg(sun, minute, null, c.to.toMillis())}</div>
-    <div class="label">In ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
+    <div class="dial" id="dial">${dialSvg(sun, minute, c.to.toMillis())}</div>
+    <div class="label">${state.live ? 'Right now in' : 'In'} ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
     <div class="big">${hm}<small>${ap.toLowerCase()}</small></div>
     <div class="day">${c.to.toFormat('cccc, LLLL d')}</div>
-    <p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>
+    ${state.live
+      ? `<div class="pair">${[[cityOf(fromZone()), c.from], [target.city, c.to]].map(([name, t]) =>
+          `<div><span>${esc(name as string)}</span><b>${fmtTime(t as DateTime)}</b><em>${(t as DateTime).toFormat('ccc d LLL')}</em></div>`).join('')}</div>`
+      : `<p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>`}
     <div class="badges">
       <span class="badge ${c.dayShift !== 0 ? 'warm' : ''}">${shiftText(c.dayShift)}</span>
       <span class="badge">${aheadText(c.hoursAhead)}</span>
       <span class="badge">${c.part}</span>
     </div>
     <div class="sunline">${sunText(sun, c.to)}<span class="wx" id="wx" hidden></span></div>`;
-  paintSky(skyState(sun, minute, null));
 
   // Live weather for that hour, when the date is close enough for a forecast. Nothing shows if it can't be had.
   const ticket = ++weatherTicket;
@@ -273,13 +274,10 @@ function renderOutput() {
     if (ticket !== weatherTicket || !w) return;
     const el = document.getElementById('wx');
     if (el) {
-      el.innerHTML = `${weatherIconSvg(w.sky, !isDay)}<b>${tempText(w.temp)}</b> ${esc(w.label)}`;
+      el.innerHTML = `${weatherIconSvg(w.sky, !isDay)}<b>${tempText(w.temp)}</b> · ${esc(w.label)}`;
       el.title = 'Forecast from Open-Meteo';
       el.hidden = false;
     }
-    const dial = document.getElementById('dial');
-    if (dial) dial.innerHTML = dialSvg(sun, minute, w.sky, c.to.toMillis());
-    paintSky(skyState(sun, minute, w.sky));
   });
 
   const own = dayBar(c.from, toZone(), toZone());
