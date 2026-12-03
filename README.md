@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/banner.png" alt="Two Clocks on two phones: converting 9:00 AM in Tokyo to London time in light mode, and a list of saved appointments in dark mode" width="100%">
+  <img src="docs/banner.png" alt="Two Clocks on two phones in the glass sky look: 6:00 PM in Tokyo shown as 9:00 AM in London under a morning sky, and 9:00 AM in Tokyo shown as midnight in London under a night sky" width="100%">
 </p>
 
 ## Why I built this
@@ -36,6 +36,7 @@ It's free, it needs no account, and anyone can use it.
 
 - **Converts any place to any place.** Type a city or a country. Every country and territory is included, with more than 400 time zones, and daylight saving time is handled for you.
 - **Shows the day, not just the hour.** You see when it's the next day or the day before, and how many hours ahead or behind, so the date never catches you out.
+- **Shows the sky and the weather there.** The background and the clock follow the real time of day in the other place, from sunrise to night, with its sunrise, sunset and the forecast for that hour.
 - **Shows whether it's a good time.** A 24-hour bar marks work hours, early or evening hours, and night, so you can see at a glance if 9 AM for you is 2 AM for them.
 - **Shows the same moment in several places.** On a computer, one panel lines up the places you use most.
 - **Saves appointments with notes.** Add a title, a length and notes such as the agenda or the call link.
@@ -78,8 +79,10 @@ It's free, it needs no account, and anyone can use it.
 
 ## Screenshots
 
+The weather in these pictures is sample data.
+
 <p align="center">
-  <img src="docs/phone-convert.png" alt="Converting 9:00 AM in Tokyo to London, with the day and a 24-hour bar" width="30%">
+  <img src="docs/phone-convert.png" alt="Converting 6:00 PM in Tokyo to 9:00 AM in London, with the day, the sky, sunrise, sunset, the weather and a 24-hour bar" width="30%">
   &nbsp;
   <img src="docs/phone-appointment.png" alt="Making a new appointment with notes" width="30%">
   &nbsp;
@@ -101,7 +104,7 @@ It's free, it needs no account, and anyone can use it.
 **Dark mode.** It follows your device, or you can choose it with the button at the top.
 
 <p align="center">
-  <img src="docs/phone-convert-dark.png" alt="The converter in dark mode" width="30%">
+  <img src="docs/phone-convert-dark.png" alt="The converter in dark mode at midnight in London, under a night sky" width="30%">
   &nbsp;
   <img src="docs/phone-appointments-dark.png" alt="Saved appointments in dark mode" width="30%">
   &nbsp;
@@ -216,7 +219,7 @@ Vercel detects Vite automatically: build command `npm run build`, output `dist`.
 
 ## Built with
 
-[Luxon](https://moment.github.io/luxon/) for time zones and daylight saving, [ics](https://github.com/adamgibbons/ics) for calendar files, [Vite](https://vite.dev) and TypeScript, and the [Inter](https://rsms.me/inter/) font. All are open source (MIT and OFL).
+[Luxon](https://moment.github.io/luxon/) for time zones and daylight saving, [ics](https://github.com/adamgibbons/ics) for calendar files, [Vite](https://vite.dev) and TypeScript, and the [Inter](https://rsms.me/inter/), [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts. All are open source (MIT and OFL).
 
 ## License
 
