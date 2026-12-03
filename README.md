@@ -22,3 +22,7 @@ npm run build      # static site in dist/, ready for Vercel
 ```
 
 Vercel detects Vite automatically: build command `npm run build`, output `dist`.
+
+## License
+
+MIT © 2026 Clifford Davy. See [LICENSE](LICENSE).
