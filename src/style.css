@@ -469,3 +469,14 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .card .to-label { margin-top: 6px; padding-top: 6px; }
 .result { padding-bottom: 12px; }
 .track .bar { height: 26px; }
+
+/* Now: follows the clock until the date or time is changed */
+.nowbtn { flex: none; align-self: stretch; padding: 0 14px; border-radius: 14px; background: var(--solid); border: 1px solid var(--solid-line); box-shadow: 0 1px 2px rgba(20, 33, 61, .08); color: var(--ink); font-family: var(--mono, monospace); font-size: 0.75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.nowbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (max-width: 480px) { .row { gap: 6px; } .row .field { padding-left: 9px; padding-right: 4px; } .row .field input { font-size: 0.9375rem; letter-spacing: -.2px; } .nowbtn { width: 44px; padding: 0; letter-spacing: .02em; font-size: 0.6875rem; } }
+/* Both clocks side by side while Now is on */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .24); }
+.pair div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pair span { font-family: var(--mono, monospace); font-size: 0.625rem; letter-spacing: .1em; text-transform: uppercase; color: #DCE2EF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pair b { font-family: var(--display, serif); font-weight: 400; font-size: 1.75rem; line-height: 1.05; font-variant-numeric: tabular-nums; color: #fff; }
+.pair em { font-style: normal; font-size: 0.75rem; color: #DCE2EF; }

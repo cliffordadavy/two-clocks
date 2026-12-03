@@ -25,24 +25,28 @@ import { dialSvg, skyState, skySvg, weatherIconSvg, type SkyState } from './skya
 // ---------- state ----------
 const viewerZone = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TO);
 const prefs = loadPrefs({
-  from: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
-  to: viewerZone,
+  from: viewerZone,
+  to: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: [],
 });
+// The app opens from where you are, at the current time, compared with your last other place.
+const savedTo = canonicalZone(prefs.to), savedFrom = canonicalZone(prefs.from);
 const state = {
-  from: canonicalZone(prefs.from),
-  to: canonicalZone(prefs.to),
+  from: viewerZone,
+  to: savedTo !== viewerZone ? savedTo : savedFrom !== viewerZone ? savedFrom : viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: prefs.recent.map(canonicalZone),
-  ...defaultDateTime(prefs.from),
+  /** true while the time follows the clock; changing the date or time turns it off, the Now button turns it back on. */
+  live: true,
+  ...nowIn(viewerZone),
 };
 let meetings = loadMeetings();
 let shared = loadShared();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function defaultDateTime(zone: string) {
-  const next = DateTime.now().setZone(zone).plus({ hours: 1 }).startOf('hour');
-  return { date: next.toISODate()!, time: next.toFormat('HH:mm') };
+function nowIn(zone: string) {
+  const now = DateTime.now().setZone(zone);
+  return { date: now.toISODate()!, time: now.toFormat('HH:mm') };
 }
 
 const fromZone = () => state.from;
@@ -158,17 +162,39 @@ function renderInput() {
     <div class="row">
       <label class="field"><span>Date</span><input type="date" id="dateIn" value="${state.date}" required></label>
       <label class="field"><span>Time</span><input type="time" id="timeIn" value="${state.time}" required></label>
+      <button type="button" class="nowbtn" id="nowBtn" aria-pressed="${state.live}" title="Use the current time">Now</button>
     </div>`;
   bindPicker('from', (id) => setPlaces(id, state.to));
   bindPicker('to', (id) => setPlaces(state.from, id));
   $('inputCard').querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => (b.onclick = () => { remember(b.dataset.zone!); setPlaces(b.dataset.zone!, state.to); }));
-  $<HTMLInputElement>('dateIn').oninput = (e) => { state.date = (e.target as HTMLInputElement).value; renderOutput(); };
-  $<HTMLInputElement>('timeIn').oninput = (e) => { state.time = (e.target as HTMLInputElement).value; renderOutput(); };
+  $<HTMLInputElement>('dateIn').oninput = (e) => { state.date = (e.target as HTMLInputElement).value; setLive(false); renderOutput(); };
+  $<HTMLInputElement>('timeIn').oninput = (e) => { state.time = (e.target as HTMLInputElement).value; setLive(false); renderOutput(); };
+  $('nowBtn').onclick = () => { setLive(true); tickNow(true); };
 }
+
+function setLive(on: boolean) {
+  state.live = on;
+  document.getElementById('nowBtn')?.setAttribute('aria-pressed', String(on));
+}
+
+/** While Now is on, keep the date and time on the current minute in the From place. */
+function tickNow(force = false) {
+  if (!state.live) return;
+  const n = nowIn(state.from);
+  if (!force && n.date === state.date && n.time === state.time) return;
+  Object.assign(state, n);
+  const d = document.getElementById('dateIn') as HTMLInputElement | null, t = document.getElementById('timeIn') as HTMLInputElement | null;
+  if (d) d.value = n.date;
+  if (t) t.value = n.time;
+  renderOutput();
+}
+window.setInterval(() => tickNow(), 10_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickNow(); });
 
 function setPlaces(from: string, to: string) {
   state.from = from;
   state.to = to;
+  if (state.live) Object.assign(state, nowIn(from));
   refreshMark?.();
   savePlaces();
   renderInput();
@@ -255,10 +281,13 @@ function renderOutput() {
   const dayWords = c.dayShift === 0 ? 'the same day' : c.dayShift === 1 ? 'the next day' : c.dayShift === -1 ? 'the day before' : `${Math.abs(c.dayShift)} days ${c.dayShift > 0 ? 'later' : 'earlier'}`;
   result.innerHTML = `
     <div class="dial" id="dial">${dialSvg(sun, minute, null, c.to.toMillis())}</div>
-    <div class="label">In ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
+    <div class="label">${state.live ? 'Right now in' : 'In'} ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
     <div class="big">${hm}<small>${ap.toLowerCase()}</small></div>
     <div class="day">${c.to.toFormat('cccc, LLLL d')}</div>
-    <p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>
+    ${state.live
+      ? `<div class="pair">${[[cityOf(fromZone()), c.from], [target.city, c.to]].map(([name, t]) =>
+          `<div><span>${esc(name as string)}</span><b>${fmtTime(t as DateTime)}</b><em>${(t as DateTime).toFormat('ccc d LLL')}</em></div>`).join('')}</div>`
+      : `<p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>`}
     <div class="badges">
       <span class="badge ${c.dayShift !== 0 ? 'warm' : ''}">${shiftText(c.dayShift)}</span>
       <span class="badge">${aheadText(c.hoursAhead)}</span>
