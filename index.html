@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Two Clocks · USA to Vietnam time</title>
+    <meta name="description" content="Turn a US date and time into Vietnam time, see the day of the week, and send meetings to Google Calendar, Apple Calendar or anyone with a link." />
+    <meta name="theme-color" content="#F6F2EA" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Two Clocks" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta property="og:title" content="Two Clocks · USA to Vietnam time" />
+    <meta property="og:description" content="See any US time in Vietnam time, with the day, and share meetings that show in each person's own time zone." />
+  </head>
+  <body data-tab="convert">
+    <header class="top">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>Two Clocks <span class="sub">USA ⇄ Vietnam</span></div>
+      <div class="top-actions">
+        <button class="chip desk-only" id="installBtn" hidden>Install app</button>
+        <button class="chip on desk-only" id="shareAppBtn">Share</button>
+        <button class="iconbtn" id="swapBtn" title="Swap direction" aria-label="Swap direction">⇄</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="col-left" id="view-convert" aria-label="Convert a time">
+        <div class="card" id="inputCard"></div>
+        <div class="result" id="result" aria-live="polite"></div>
+        <div class="track phone-only" id="track"></div>
+        <button class="cta" id="newApptBtn">＋ Make it an appointment</button>
+      </section>
+
+      <div class="col-right">
+        <section class="panel desk-only" id="view-zones" aria-label="The same moment across the USA"></section>
+        <section class="panel" id="view-appts" aria-label="Your appointments"></section>
+        <section class="panel" id="view-shared" aria-label="Shared"></section>
+      </div>
+    </main>
+
+    <nav class="tabs" aria-label="Sections">
+      <button data-go="convert"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Convert</button>
+      <button data-go="appts"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Appointments</button>
+      <button data-go="shared"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/></svg>Shared</button>
+    </nav>
+
+    <dialog id="sheet" class="sheet"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
