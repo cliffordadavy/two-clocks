@@ -2,6 +2,10 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
 import './style.css';
 import './float.css';
 import { DateTime } from 'luxon';
@@ -65,9 +69,9 @@ function remember(id: string) {
 const STARTERS = ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Asia/Dubai',
   'Asia/Kolkata', 'Asia/Ho_Chi_Minh', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney'];
 
-function picker(key: string, value: string, label: string): string {
+function picker(key: string, value: string, label: string, shown = label, aside = ''): string {
   return `<div class="zp">
-    <div class="label">${label}</div>
+    <div class="label"><span>${shown}</span>${aside}</div>
     <div class="zone"><input class="zp-in" id="zp-${key}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="zpl-${key}" aria-label="${label}: city or country"
       value="${esc(zoneLabel(zoneById(value)))}" data-value="${esc(value)}"><span aria-hidden="true">⌕</span></div>
@@ -148,9 +152,9 @@ function chips(): string {
 
 function renderInput() {
   $('inputCard').innerHTML = `
-    ${picker('from', state.from, 'From')}
+    ${picker('from', state.from, 'From', '01 · From', '<span class="off" id="off-from"></span>')}
     ${chips()}
-    <div class="to-label">${picker('to', state.to, 'To')}</div>
+    <div class="to-label">${picker('to', state.to, 'To', '02 · To', '<span class="off" id="off-to"></span>')}</div>
     <div class="row">
       <label class="field"><span>Date</span><input type="date" id="dateIn" value="${state.date}" required></label>
       <label class="field"><span>Time</span><input type="time" id="timeIn" value="${state.time}" required></label>
@@ -243,11 +247,18 @@ function renderOutput() {
   const minute = c.to.hour * 60 + c.to.minute;
   const isDay = daylight(sun, minute) > 0.5;
   const [hm, ap] = fmtTime(c.to).split(' ');
+  // UTC offsets beside From and To follow the chosen date, so summer time shows correctly.
+  const offText = (d: DateTime) => `UTC${d.offset === 0 ? '' : d.toFormat('ZZ').replace(/:00$/, '').replace('-', '−')}`;
+  const offFrom = document.getElementById('off-from'), offTo = document.getElementById('off-to');
+  if (offFrom) offFrom.textContent = offText(c.from);
+  if (offTo) offTo.textContent = offText(c.to);
+  const dayWords = c.dayShift === 0 ? 'the same day' : c.dayShift === 1 ? 'the next day' : c.dayShift === -1 ? 'the day before' : `${Math.abs(c.dayShift)} days ${c.dayShift > 0 ? 'later' : 'earlier'}`;
   result.innerHTML = `
     <div class="dial" id="dial">${dialSvg(sun, minute, null, c.to.toMillis())}</div>
     <div class="label">In ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
-    <div class="big">${hm}<small>${ap}</small></div>
-    <div class="day serif">${c.to.toFormat('cccc, LLL d')}</div>
+    <div class="big">${hm}<small>${ap.toLowerCase()}</small></div>
+    <div class="day">${c.to.toFormat('cccc, LLLL d')}</div>
+    <p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>
     <div class="badges">
       <span class="badge ${c.dayShift !== 0 ? 'warm' : ''}">${shiftText(c.dayShift)}</span>
       <span class="badge">${aheadText(c.hoursAhead)}</span>
