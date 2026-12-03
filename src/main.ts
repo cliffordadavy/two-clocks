@@ -3,10 +3,15 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './style.css';
+import './float.css';
 import { DateTime } from 'luxon';
 import { DEFAULT_FROM, FALLBACK_TO, canonicalZone, searchZones, zoneById, zoneLabel, type Zone } from './zones';
 import { aheadText, convert, dayBar, localMoment, shiftText, type HourKind } from './time';
-import { googleCalendarUrl, icsFile, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
+import { DEADLINE_MINUTES, embedCode, embedUrl, googleCalendarUrl, icsFile, icsFileMany, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
+import { fairRotation, timeLeftText, type Rotation } from './plan';
+import { markSvg, startMark } from './mark';
+import { teamMessage } from './team';
+import { openFloat } from './float';
 import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
 
 // ---------- state ----------
@@ -156,6 +161,7 @@ function renderInput() {
 function setPlaces(from: string, to: string) {
   state.from = from;
   state.to = to;
+  refreshMark?.();
   savePlaces();
   renderInput();
   renderOutput();
@@ -222,10 +228,12 @@ function apptRow(m: Meeting, kind: 'mine' | 'shared'): string {
   const me = DateTime.fromISO(m.start).setZone(viewerZone);
   const src = DateTime.fromISO(m.start).setZone(m.zone);
   const srcText = canonicalZone(m.zone) === viewerZone ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(cityOf(m.zone))}`;
-  const past = endOf(m) < DateTime.now();
+  const deadline = m.kind === 'deadline';
+  const past = (deadline ? DateTime.fromISO(m.start) : endOf(m)) < DateTime.now();
   return `<button class="appt ${past ? 'past' : ''}" data-open="${esc(m.id)}" data-kind="${kind}">
     <div class="date"><span>${me.toFormat('ccc').toUpperCase()}</span><b>${me.day}</b><span>${me.toFormat('LLL').toUpperCase()}</span></div>
-    <div class="appt-body"><h4>${esc(m.title)}</h4><p><b>${fmtTime(me)} ${esc(cityOf(viewerZone))}</b>${srcText}</p>
+    <div class="appt-body"><h4>${deadline ? '<span class="due">Due</span>' : ''}${esc(m.title)}</h4><p><b>${fmtTime(me)} ${esc(cityOf(viewerZone))}</b>${srcText}</p>
+    ${deadline && !past ? `<p class="left-line">${timeLeftText(DateTime.fromISO(m.start))}</p>` : ''}
     ${m.notes ? `<p class="note-line">${esc(m.notes)}</p>` : ''}</div></button>`;
 }
 
@@ -234,9 +242,10 @@ function renderAppts() {
     ? meetings.map((m) => apptRow(m, 'mine')).join('')
     : `<p class="empty">No appointments yet. Convert a time, then tap “Make it an appointment”.</p>`;
   $('view-appts').innerHTML = `
-    <div class="ph"><h3>Your appointments</h3><button class="chip" id="newApptBtn2">＋ New</button></div>
+    <div class="ph"><h3>Your appointments</h3><div class="ph-actions"><button class="chip" id="rotBtn">↻ Repeating</button><button class="chip" id="newApptBtn2">＋ New</button></div></div>
     <div class="dappts">${list}</div>`;
   $('newApptBtn2').onclick = () => openForm();
+  $('rotBtn').onclick = () => openRotation();
   bindRows($('view-appts'));
 }
 
@@ -283,28 +292,44 @@ function showSheet(html: string) {
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180];
 const lengthText = (min: number) => (min < 60 ? `${min} min` : `${min / 60} hour${min === 60 ? '' : 's'}`);
 
-function openForm(existing?: Meeting) {
+function openForm(existing?: Meeting, asDeadline = existing?.kind === 'deadline') {
+  let deadline = asDeadline;
   const zone = existing ? existing.zone : fromZone();
   const start = existing ? DateTime.fromISO(existing.start).setZone(zone) : localMoment(state.date, state.time, zone);
   showSheet(`
     <form id="apptForm" method="dialog">
-      <div class="label">${existing ? 'Edit appointment' : 'New appointment'}</div>
-      <label class="field wide"><span>What is it?</span><input id="fTitle" required maxlength="120" placeholder="Call with Florida team" value="${esc(existing?.title ?? '')}"></label>
+      <div class="label">${existing ? 'Edit' : 'New'}</div>
+      <div class="seg" role="radiogroup" aria-label="Kind">
+        <button type="button" role="radio" id="kMeet">Meeting</button><button type="button" role="radio" id="kDead">Deadline</button>
+      </div>
+      <label class="field wide"><span>What is it?</span><input id="fTitle" required maxlength="120" value="${esc(existing?.title ?? '')}"></label>
       <div class="row">
-        <label class="field"><span>Date</span><input type="date" id="fDate" required value="${start.isValid ? start.toISODate() : ''}"></label>
-        <label class="field"><span>Time</span><input type="time" id="fTime" required value="${start.isValid ? start.toFormat('HH:mm') : ''}"></label>
+        <label class="field"><span id="fDateL">Date</span><input type="date" id="fDate" required value="${start.isValid ? start.toISODate() : ''}"></label>
+        <label class="field"><span id="fTimeL">Time</span><input type="time" id="fTime" required value="${start.isValid ? start.toFormat('HH:mm') : ''}"></label>
       </div>
       <div class="field wide picker-field">${picker('f', canonicalZone(zone), 'Place of this time')}</div>
-      <div class="row">
+      <div class="row" id="fLenRow">
         <label class="field"><span>How long</span><select id="fLen">${LENGTHS.map((l) => `<option value="${l}" ${l === (existing?.minutes ?? 60) ? 'selected' : ''}>${lengthText(l)}</option>`).join('')}</select></label>
       </div>
       <label class="field wide"><span>Notes (optional)</span><textarea id="fNotes" rows="3" maxlength="1000" placeholder="Agenda, dial-in link, who is joining…">${esc(existing?.notes ?? '')}</textarea></label>
       <p class="preview" id="fPreview"></p>
       <div class="row">
         <button type="button" class="btn ghost" id="fCancel">Cancel</button>
-        <button type="submit" class="btn">${existing ? 'Save changes' : 'Save appointment'}</button>
+        <button type="submit" class="btn">${existing ? 'Save changes' : 'Save'}</button>
       </div>
     </form>`);
+  const setKind = (d: boolean) => {
+    deadline = d;
+    $('kMeet').setAttribute('aria-checked', String(!d));
+    $('kDead').setAttribute('aria-checked', String(d));
+    $('fLenRow').hidden = d;
+    $('fDateL').textContent = d ? 'Due date' : 'Date';
+    $('fTimeL').textContent = d ? 'Due time' : 'Time';
+    $<HTMLInputElement>('fTitle').placeholder = d ? 'Proposal due' : 'Call with Florida team';
+  };
+  $('kMeet').onclick = () => setKind(false);
+  $('kDead').onclick = () => setKind(true);
+  setKind(deadline);
   const preview = () => {
     const z = pickedZone('f');
     const m = localMoment($<HTMLInputElement>('fDate').value, $<HTMLInputElement>('fTime').value, z);
@@ -326,9 +351,10 @@ function openForm(existing?: Meeting) {
       id: existing?.id ?? crypto.randomUUID(),
       title: $<HTMLInputElement>('fTitle').value.trim() || 'Meeting',
       start: s.toUTC().toISO()!,
-      minutes: Number($<HTMLSelectElement>('fLen').value),
+      minutes: deadline ? DEADLINE_MINUTES : Number($<HTMLSelectElement>('fLen').value),
       zone: z,
       notes: $<HTMLTextAreaElement>('fNotes').value.trim() || undefined,
+      kind: deadline ? 'deadline' : undefined,
     };
     meetings = [...meetings.filter((x) => x.id !== m.id), m].sort((a, b) => a.start.localeCompare(b.start));
     saveMeetings(meetings);
@@ -347,18 +373,34 @@ function timeLines(m: Meeting): string {
     return i === 0
       ? `<div class="when">${t.toFormat('ccc, LLL d · h:mm a')} <span>${esc(name)}</span></div>`
       : `<div class="when2">${t.toFormat('ccc, LLL d · h:mm a')} ${esc(name)} <span class="abbr">${zoneAbbr(t)}</span></div>`;
-  }).join('') + `<div class="when2">${lengthText(m.minutes)}</div>`;
+  }).join('') + (m.kind === 'deadline'
+    ? `<div class="countdown" id="countdown" aria-live="off">${timeLeftText(start)}</div>`
+    : `<div class="when2">${lengthText(m.minutes)}</div>`);
+}
+
+// A live countdown inside the open sheet, for deadlines.
+let countdownTimer = 0;
+function runCountdown(m: Meeting) {
+  clearInterval(countdownTimer);
+  if (m.kind !== 'deadline') return;
+  countdownTimer = window.setInterval(() => {
+    const el = document.getElementById('countdown');
+    if (!el || !sheet.open) return clearInterval(countdownTimer);
+    el.textContent = timeLeftText(DateTime.fromISO(m.start));
+  }, 15_000);
 }
 
 function openActions(m: Meeting, kind: 'mine' | 'shared') {
   const link = shareUrl(m, location.origin);
   showSheet(`
-    <div class="label">${esc(m.title)}</div>
+    <div class="label">${m.kind === 'deadline' ? 'Deadline · ' : ''}${esc(m.title)}</div>
     ${timeLines(m)}
     ${m.notes ? `<div class="notes">${esc(m.notes)}</div>` : ''}
     <a class="opt" href="${esc(googleCalendarUrl(m, link))}" target="_blank" rel="noopener"><i class="g">G</i><div>Add to Google Calendar<small>Opens Google with everything filled in</small></div></a>
     <button class="opt" id="aIcs"><i class="a">↓</i><div>Download calendar file (.ics)<small>Apple Calendar, Outlook and others</small></div></button>
-    <button class="opt" id="aShare"><i class="j">↗</i><div>Share link<small>Each person sees it in their own time zone</small></div></button>
+    <button class="opt" id="aShare"><i class="j">↗</i><div>Share link<small>Each person sees it in their own time zone${m.kind === 'deadline' ? ', with a countdown' : ''}</small></div></button>
+    <button class="opt" id="aTeam"><i class="t">#</i><div>Share to Slack or Teams<small>Copies a message with the time in each of your team's places</small></div></button>
+    <button class="opt" id="aEmbed"><i class="e">⧉</i><div>Put it on a website or Notion<small>Shows each visitor their own time</small></div></button>
     <div class="row small-actions">
       ${kind === 'mine'
         ? `<button class="btn ghost" id="aEdit">Edit</button><button class="btn ghost danger" id="aDel">Delete</button>`
@@ -366,6 +408,9 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
     </div>`);
   $('aIcs').onclick = () => downloadIcs(m, link);
   $('aShare').onclick = () => shareMeeting(m, link);
+  $('aEmbed').onclick = () => openEmbed(m, kind);
+  $('aTeam').onclick = () => openTeam(m, kind);
+  runCountdown(m);
   $('aDel').onclick = () => {
     if (kind === 'mine') { meetings = meetings.filter((x) => x.id !== m.id); saveMeetings(meetings); renderAppts(); }
     else { shared = shared.filter((x) => x.id !== m.id); saveShared(shared); renderShared(); }
@@ -380,6 +425,187 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
     renderAppts();
     toast('Saved to your appointments');
   };
+}
+
+function openEmbed(m: Meeting, kind: 'mine' | 'shared') {
+  const code = embedCode(m, location.origin);
+  const url = embedUrl(m, location.origin);
+  showSheet(`
+    <div class="label">Put it on a website or Notion</div>
+    <p class="sheet-lead">Each visitor sees ${esc(m.title)} in their own time${m.kind === 'deadline' ? ', with a countdown' : ''}.</p>
+    <iframe class="embed-preview" src="${esc(url)}" title="Preview" loading="lazy"></iframe>
+    <label class="field wide"><span>Website code</span><textarea id="eCode" rows="3" readonly>${esc(code)}</textarea></label>
+    <p class="hint">For Notion, add an Embed block and paste the link instead.</p>
+    <div class="row">
+      <button class="btn ghost" id="eLink">Copy link</button>
+      <button class="btn" id="eCopy">Copy code</button>
+    </div>
+    <button class="btn ghost back" id="eBack">Back</button>`);
+  const copy = async (text: string, done: string) => {
+    try { await navigator.clipboard.writeText(text); toast(done); } catch { prompt('Copy this', text); }
+  };
+  $('eCopy').onclick = () => copy(code, 'Code copied');
+  $('eLink').onclick = () => copy(url, 'Link copied');
+  $('eBack').onclick = () => openActions(m, kind);
+}
+
+// ---------- share to Slack or Teams ----------
+const TEAM_KEY = 'two-clocks.team.v1';
+const loadTeam = (): string[] => {
+  try { const v = JSON.parse(localStorage.getItem(TEAM_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []; } catch { return []; }
+};
+const saveTeam = (ids: string[]) => { try { localStorage.setItem(TEAM_KEY, JSON.stringify(ids)); } catch { /* storage full or blocked */ } };
+
+function openTeam(m: Meeting, kind: 'mine' | 'shared') {
+  const link = shareUrl(m, location.origin);
+  const saved = loadTeam();
+  let chosen = saved.length ? [...saved] : [m.zone, fromZone(), toZone()].filter((z, i, a) => a.indexOf(z) === i);
+  const options = () => [m.zone, ...chosen, ...saved, fromZone(), toZone(), ...state.recent].filter((z, i, a) => a.indexOf(z) === i).slice(0, 10);
+  showSheet(`
+    <div class="label">Share to Slack or Teams</div>
+    <p class="sheet-lead">Pick your team's places. The message lists the time in each one, plus the link so everyone can open it in their own time.</p>
+    <div class="team-chips" id="tChips"></div>
+    <div id="tAddWrap">${picker('tAdd', m.zone, 'Add a place')}</div>
+    <label class="field wide"><span>Message</span><textarea id="tText" rows="6" readonly></textarea></label>
+    <div class="row">
+      <button class="btn ghost" id="tPlain">Copy for Teams or email</button>
+      <button class="btn" id="tSlack">Copy for Slack</button>
+    </div>
+    <button class="btn ghost back" id="tBack">Back</button>`);
+  const draw = () => {
+    $('tChips').innerHTML = options().map((z) => `<button type="button" class="chip" aria-pressed="${chosen.includes(z)}" data-z="${esc(z)}">${esc(zoneById(z).city)}</button>`).join('');
+    $('tChips').querySelectorAll<HTMLButtonElement>('[data-z]').forEach((b) => (b.onclick = () => {
+      const z = b.dataset.z!;
+      chosen = chosen.includes(z) ? chosen.filter((x) => x !== z) : [...chosen, z];
+      draw();
+    }));
+    const zones = options().filter((z) => chosen.includes(z));
+    $<HTMLTextAreaElement>('tText').value = zones.length ? teamMessage(m, zones, link, 'plain') : 'Pick at least one place.';
+  };
+  bindPicker('tAdd', (id) => { if (!chosen.includes(id)) chosen = [...chosen, id]; draw(); });
+  draw();
+  const copy = async (style: 'slack' | 'plain') => {
+    const zones = options().filter((z) => chosen.includes(z));
+    if (!zones.length) return toast('Pick at least one place');
+    saveTeam(zones);
+    const text = teamMessage(m, zones, link, style);
+    try { await navigator.clipboard.writeText(text); toast(style === 'slack' ? 'Copied. Paste it into Slack' : 'Copied. Paste it into Teams or an email'); } catch { prompt('Copy this', text); }
+  };
+  $('tSlack').onclick = () => copy('slack');
+  $('tPlain').onclick = () => copy('plain');
+  $('tBack').onclick = () => openActions(m, kind);
+}
+
+// ---------- repeating meeting, with the awkward hours shared out ----------
+const comfortName = { work: 'work hours', edge: 'early or late', night: 'night' } as const;
+const rot = { places: [] as string[], title: '', date: '', minutes: 60, weeks: 8 };
+
+function openRotation() {
+  if (!rot.places.length) rot.places = [fromZone(), toZone()].filter((z, i, a) => a.indexOf(z) === i);
+  if (rot.places.length < 2) rot.places.push(rot.places[0] === 'Europe/London' ? 'Asia/Tokyo' : 'Europe/London');
+  if (!rot.date) rot.date = DateTime.now().setZone(rot.places[0]).plus({ days: 1 }).toISODate()!;
+  showSheet(`
+    <form id="rotForm">
+      <div class="label">Repeating meeting</div>
+      <p class="sheet-lead">Two Clocks picks a time each week and takes turns with the early, late and night hours, so they don't always land on the same people.</p>
+      <label class="field wide"><span>What is it?</span><input id="rTitle" maxlength="120" placeholder="Weekly team call" value="${esc(rot.title)}"></label>
+      <div id="rPlaces"></div>
+      <button type="button" class="chip add" id="rAdd">＋ Add a place</button>
+      <div class="row">
+        <label class="field"><span>First week</span><input type="date" id="rDate" required value="${rot.date}"></label>
+        <label class="field"><span>How long</span><select id="rLen">${LENGTHS.slice(0, 5).map((l) => `<option value="${l}" ${l === rot.minutes ? 'selected' : ''}>${lengthText(l)}</option>`).join('')}</select></label>
+        <label class="field"><span>Weeks</span><select id="rWeeks">${[4, 8, 12].map((w) => `<option ${w === rot.weeks ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="rCancel">Cancel</button>
+        <button type="submit" class="btn">Plan the weeks</button>
+      </div>
+    </form>`);
+  const readForm = () => {
+    rot.title = $<HTMLInputElement>('rTitle').value.trim();
+    rot.date = $<HTMLInputElement>('rDate').value;
+    rot.minutes = Number($<HTMLSelectElement>('rLen').value);
+    rot.weeks = Number($<HTMLSelectElement>('rWeeks').value);
+  };
+  const drawPlaces = () => {
+    $('rPlaces').innerHTML = rot.places.map((z, i) => `<div class="rp">${picker(`r${i}`, z, i === 0 ? 'First place (sets the day)' : `Place ${i + 1}`)}${rot.places.length > 2 ? `<button type="button" class="iconbtn rm" data-rm="${i}" aria-label="Remove place ${i + 1}">✕</button>` : ''}</div>`).join('');
+    rot.places.forEach((_, i) => bindPicker(`r${i}`, (id) => { rot.places[i] = id; }));
+    $('rPlaces').querySelectorAll<HTMLButtonElement>('[data-rm]').forEach((b) => (b.onclick = () => { rot.places.splice(Number(b.dataset.rm), 1); drawPlaces(); }));
+    $('rAdd').hidden = rot.places.length >= 5;
+  };
+  drawPlaces();
+  $('rAdd').onclick = () => {
+    const next = [...state.recent, ...STARTERS].find((z) => !rot.places.includes(z)) ?? 'UTC';
+    rot.places.push(next);
+    drawPlaces();
+  };
+  $('rCancel').onclick = () => sheet.close();
+  $<HTMLFormElement>('rotForm').onsubmit = (e) => {
+    e.preventDefault();
+    readForm();
+    const places = rot.places.filter((z, i, a) => a.indexOf(z) === i);
+    if (places.length < 2) return toast('Pick at least two different places');
+    showRotation(fairRotation(places, rot.date, rot.weeks, rot.minutes));
+  };
+}
+
+function rotationMeetings(r: Rotation): Meeting[] {
+  const zone = r.weeks[0]?.places[0].zone ?? fromZone();
+  return r.weeks.map((w) => ({
+    id: crypto.randomUUID(),
+    title: `${rot.title || 'Weekly meeting'} (week ${w.week})`,
+    start: w.start,
+    minutes: rot.minutes,
+    zone,
+  }));
+}
+
+function showRotation(r: Rotation) {
+  const summary = r.easy
+    ? 'One time sits inside everyone\'s work hours, so it stays the same every week.'
+    : `Out-of-hours meetings: ${r.load.map((l) => `<b>${esc(cityOf(l.zone))} ${l.outside}</b>`).join(' · ')} of ${r.weeks.length}${r.load.some((l) => l.night) ? '' : '. Nobody meets at night.'}`;
+  const weeks = r.weeks.map((w) => {
+    const first = DateTime.fromISO(w.start).setZone(w.places[0].zone);
+    return `<div class="rw"><div class="rw-h">Week ${w.week} · ${first.toFormat('ccc LLL d')}</div>
+      ${w.places.map((p) => `<div class="rw-p"><i class="dot ${p.comfort}" title="${comfortName[p.comfort]}"></i><span>${esc(cityOf(p.zone))}</span><b>${DateTime.fromISO(w.start).setZone(p.zone).toFormat('ccc h:mm a')}</b></div>`).join('')}
+    </div>`;
+  }).join('');
+  showSheet(`
+    <div class="label">${esc(rot.title || 'Weekly meeting')} · ${r.weeks.length} weeks</div>
+    <p class="sheet-lead">${summary}</p>
+    <div class="legend-row"><span><i class="dot work"></i>Work hours</span><span><i class="dot edge"></i>Early or late</span><span><i class="dot night"></i>Night</span></div>
+    <div class="rweeks">${weeks}</div>
+    <button class="opt" id="rIcs"><i class="a">↓</i><div>Download all weeks (.ics)<small>One file for Apple Calendar, Outlook or Google</small></div></button>
+    <div class="row small-actions">
+      <button class="btn ghost" id="rEdit">Change</button>
+      <button class="btn" id="rSave">Save all ${r.weeks.length} to my appointments</button>
+    </div>`);
+  const list = rotationMeetings(r);
+  $('rEdit').onclick = () => openRotation();
+  $('rIcs').onclick = () => {
+    try {
+      saveFile(icsFileMany(list.map((m) => ({ meeting: m, shareUrl: shareUrl(m, location.origin) }))), `${icsFileName({ ...list[0], title: rot.title || 'weekly meeting' })}`);
+    } catch { toast('Could not make the calendar file'); }
+  };
+  $('rSave').onclick = () => {
+    meetings = [...meetings, ...list].sort((a, b) => a.start.localeCompare(b.start));
+    saveMeetings(meetings);
+    renderAppts();
+    sheet.close();
+    go('appts');
+    toast(`Saved ${list.length} meetings`);
+  };
+}
+
+function saveFile(text: string, name: string) {
+  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function downloadIcs(m: Meeting, link: string) {
@@ -467,7 +693,14 @@ function openFromLink() {
 }
 
 // ---------- start ----------
+document.querySelector('.brand .mark')?.replaceWith(document.createRange().createContextualFragment(markSvg()));
+const refreshMark = startMark(document.querySelector('.brand')!, () => [state.from, state.to]);
 $('swapBtn').onclick = swap;
+$('floatBtn').onclick = async () => {
+  const how = await openFloat();
+  if (how === 'window') toast('Opened in a small window. Chrome and Edge can keep it on top.');
+  if (how === 'blocked') toast('Allow pop-ups for Two Clocks to open the floating clock');
+};
 $('newApptBtn').onclick = () => openForm();
 $('shareAppBtn').onclick = shareApp;
 $('installBtn').onclick = install;

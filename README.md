@@ -13,6 +13,8 @@
   &nbsp;·&nbsp;
   <a href="#use-cases">Use cases</a>
   &nbsp;·&nbsp;
+  <a href="#connect-it-to-your-ai-assistant">AI and workflows</a>
+  &nbsp;·&nbsp;
   <a href="#install-it-on-your-phone-or-computer">Install it</a>
   &nbsp;·&nbsp;
   <a href="#run-it-yourself">Run it yourself</a>
@@ -39,6 +41,12 @@ It's free, it needs no account, and anyone can use it.
 - **Saves appointments with notes.** Add a title, a length and notes such as the agenda or the call link.
 - **Adds meetings to your calendar.** One tap adds it to Google Calendar, or downloads a calendar file for Apple Calendar or Outlook.
 - **Shares meetings with a link.** Whoever opens the link sees the meeting in their own time zone, notes included, and can add it to their own calendar.
+- **Shares to Slack or Teams.** Copy a ready message that lists the time in each of your team's places, with the link, and paste it into a channel. Two Clocks remembers your team's places.
+- **Deadlines with a countdown.** Save a deadline instead of a meeting, and everyone who opens its link sees it in their own time with the time left.
+- **Repeating meetings that share the awkward hours.** For a weekly meeting across far-apart places, Two Clocks plans the weeks so the early, late and night calls take turns instead of always landing on the same people.
+- **A card for your website or Notion.** Put a meeting or deadline on any page, and each visitor sees it in their own time.
+- **A floating clock with a timer.** On a computer, a small window stays on top of your other windows with both clocks, your next meeting, a timer and an alarm sound, and can chime a few minutes before each meeting.
+- **Works with AI assistants and workflows.** Claude and other assistants can use it as a connector, and tools like n8n, Zapier and Make can call it to convert times or make calendar invites.
 - **Installs like an app.** Put it on your phone's home screen or your computer. It keeps working offline.
 
 ## Use cases
@@ -56,6 +64,12 @@ It's free, it needs no account, and anyone can use it.
 **Deadlines in another time zone.** "Due 5 PM New York time" becomes a clear time and day where you are.
 
 **Family and friends overseas.** Find an hour for a video call that suits both sides.
+
+**A weekly call with the whole team.** London, Los Angeles and Bangalore can't share a work day. Two Clocks plans eight weeks so each place takes its turn with the early or late call, and nobody meets at night.
+
+**Staying on time at your desk.** Keep the floating clock in a corner of your screen, start a 25-minute timer, and hear a soft chime five minutes before the next meeting.
+
+**Letting your tools do the converting.** An n8n workflow can turn "Friday 9 AM New York" into a calendar invite that shows every attendee their own time.
 
 **The weeks when the clocks change.** Countries switch to and from daylight saving on different dates. Two Clocks follows each country's own rules, so those weeks don't trip you up.
 
@@ -83,6 +97,53 @@ It's free, it needs no account, and anyone can use it.
 
 The ⇄ button at the top swaps the two places.
 
+## Connect it to your AI assistant
+
+Two Clocks works as a connector (an MCP server) for AI assistants. Add this address:
+
+```
+https://two-clocks-gamma.vercel.app/api/mcp
+```
+
+In Claude, go to **Settings → Connectors → Add custom connector** and paste it. No sign-in is needed. Then ask things like "What time is 3 PM Tokyo in Lisbon?", "Find a time for London, Denver and Manila on Tuesday" or "Plan a weekly call for 8 weeks that's fair to everyone". The assistant gets four tools:
+
+| Tool | What it does |
+|---|---|
+| `convert_time` | A time in one place, shown in other places, with the day |
+| `find_meeting_time` | The best start times on a day for several places |
+| `plan_fair_rotation` | A weekly meeting plan that shares out the early, late and night hours |
+| `make_share_link` | A link that shows a meeting or deadline in each person's own time, plus calendar links |
+
+## Use it in your workflows
+
+The same tools are plain web links, so n8n, Zapier, Make or any script can call them with an HTTP request. They take the details as link parameters (GET) or as JSON (POST), and answer in JSON. Places can be cities, countries or time zone names.
+
+| Link | Example |
+|---|---|
+| `/api/convert` | `?from=New York&date=2026-12-08&time=20:00&to=Tokyo,London` |
+| `/api/meeting-times` | `?places=London,Denver,Manila&date=2026-12-08&minutes=60` |
+| `/api/rotation` | `?places=London,Los Angeles,Bangalore&first_date=2026-12-07&weeks=8` |
+| `/api/link` | `?title=Launch call&place=New York&date=2026-12-08&time=09:00&minutes=45` |
+| `/api/invite` | Same details as `/api/link`; answers with a calendar invite file (.ics) |
+
+Add `&deadline=true` to `/api/link` or `/api/invite` for a deadline with a countdown. The invite file carries the share link, so everyone who gets the invite can open it in their own time.
+
+**n8n example:** add an **HTTP Request** node, method GET, URL `https://two-clocks-gamma.vercel.app/api/invite`, and turn on query parameters for `title`, `place`, `date`, `time` and `minutes`. Set the response format to **File**, then attach it to a Gmail or Outlook node to send the invite.
+
+Nothing you send is stored. Each answer is worked out from the request alone.
+
+## Share to Slack or Teams
+
+Open a saved appointment and choose **Share to Slack or Teams**. Tick your team's places, then copy the message and paste it into a channel. It lists the time in each place, marks early, late and night hours, and ends with the link. Two Clocks remembers your team for next time.
+
+## Put a meeting on your website or Notion
+
+Open a saved appointment and choose **Put it on a website or Notion**. Copy the code into any web page, or paste the link into a Notion **Embed** block. Each visitor sees the meeting in their own time zone.
+
+## The floating clock
+
+On a computer, click **Floating clock** at the top. In Chrome and Edge it stays on top of your other windows; in Safari and Firefox it opens as a small window. It shows both your places, your next meeting, a timer with quick picks (5, 15, 25 minutes or an hour) and an alarm sound you can choose. Under **Sound and reminders** you can have it chime 5, 10 or 15 minutes before each saved meeting. Sounds play while the floating clock or Two Clocks is open.
+
 ## Install it on your phone or computer
 
 - **iPhone or iPad (Safari):** tap the Share button, then **Add to Home Screen**.
@@ -91,18 +152,18 @@ The ⇄ button at the top swaps the two places.
 
 ## Privacy
 
-There are no accounts and no database. Your appointments stay on your own device. A shared link carries the meeting inside the link itself, so only the people you send it to can see it.
+There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it.
 
 ## Run it yourself
 
 ```
 npm install
 npm run dev        # local preview
-npm test           # conversion, calendar file and share link checks
+npm test           # conversion, calendar, share link, planner, timer and connector checks
 npm run build      # static site in dist/, ready for Vercel
 ```
 
-Vercel detects Vite automatically: build command `npm run build`, output `dist`.
+Vercel detects Vite automatically: build command `npm run build`, output `dist`. The files in `api/` become the connector and workflow links.
 
 ## Built with
 

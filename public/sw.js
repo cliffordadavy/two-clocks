@@ -1,5 +1,5 @@
 // Two Clocks offline support: keep a copy of the app so it opens without internet.
-const CACHE = 'two-clocks-v2';
+const CACHE = 'two-clocks-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));
@@ -14,13 +14,17 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Pages: try the network first so updates show up, fall back to the saved copy.
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  // The workflow and AI connector links always go to the server.
+  if (url.pathname.startsWith('/api/')) return;
+  // Pages: try the network first so updates show up, fall back to the saved copy of that page.
   if (req.mode === 'navigate') {
+    const key = url.pathname === '/index.html' ? '/' : url.pathname;
     event.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('/', copy)); return res; })
-        .catch(() => caches.match('/')),
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); } return res; })
+        .catch(() => caches.match(key).then((hit) => hit || caches.match('/'))),
     );
     return;
   }

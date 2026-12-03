@@ -1,4 +1,4 @@
-import { ZONE_LINKS, ZONE_ROWS } from './zoneData';
+import { ZONE_LINKS, ZONE_ROWS } from './zoneData.js';
 
 export interface Zone {
   id: string; // IANA name
