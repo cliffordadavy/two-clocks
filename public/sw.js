@@ -1,5 +1,5 @@
 // Two Clocks offline support: keep a copy of the app so it opens without internet.
-const CACHE = 'two-clocks-v3';
+const CACHE = 'two-clocks-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));

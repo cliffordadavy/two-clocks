@@ -651,9 +651,10 @@ function shareApp() {
 // ---------- install (PWA) ----------
 let deferredInstall: (Event & { prompt: () => Promise<void> }) | null = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installHint(): string {
   if (isStandalone()) return 'Installed.';
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return 'In Safari, tap the Share button, then “Add to Home Screen”.';
+  if (isIOS()) return 'In Safari, tap the Share button, then “Add to Home Screen”.';
   if (deferredInstall) return 'Opens like an app, works offline.';
   return 'Use your browser menu and choose “Install app” or “Add to Home screen”.';
 }
@@ -662,13 +663,34 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredInstall = e as typeof deferredInstall;
   $('installBtn').hidden = false;
   renderShared();
+  showInstallNote();
 });
+window.addEventListener('appinstalled', () => hideInstallNote());
 async function install() {
   if (!deferredInstall) return toast(installHint());
   await deferredInstall.prompt();
   deferredInstall = null;
   $('installBtn').hidden = true;
   renderShared();
+  showInstallNote();
+}
+
+// A small note on phones: iPhone has no install button, so it says where to tap.
+const NOTE_KEY = 'two-clocks.installNote';
+const SHARE_ICON = '<svg class="ios-share" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H5.5v10.5h13V10H17"/></svg>';
+function showInstallNote() {
+  let off = false;
+  try { off = localStorage.getItem(NOTE_KEY) === 'off'; } catch { /* storage blocked */ }
+  const ios = isIOS();
+  const note = $('installNote');
+  note.hidden = off || isStandalone() || !(ios || deferredInstall);
+  if (note.hidden) return;
+  $('installNoteText').innerHTML = ios ? `Tap ${SHARE_ICON} Share, then “Add to Home Screen”.` : 'Opens like an app and works offline.';
+  $('installNoteBtn').hidden = ios || !deferredInstall;
+}
+function hideInstallNote() {
+  try { localStorage.setItem(NOTE_KEY, 'off'); } catch { /* storage blocked */ }
+  $('installNote').hidden = true;
 }
 
 // ---------- misc ----------
@@ -732,11 +754,14 @@ $('floatBtn').onclick = async () => {
 $('newApptBtn').onclick = () => openForm();
 $('shareAppBtn').onclick = shareApp;
 $('installBtn').onclick = install;
+$('installNoteBtn').onclick = install;
+$('installNoteClose').onclick = hideInstallNote;
 document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go!)));
 renderInput();
 renderOutput();
 renderAppts();
 renderShared();
+showInstallNote();
 go('convert');
 openFromLink();
 window.addEventListener('hashchange', openFromLink);

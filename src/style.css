@@ -139,6 +139,14 @@ body[data-tab="shared"] #view-convert, body[data-tab="shared"] #view-appts { dis
 .appt p { font-size: 0.8125rem; color: var(--ink2); margin-top: 3px; }
 .appt p b { color: var(--jade); }
 .note-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) !important; }
+.install-note { display: flex; align-items: center; gap: 12px; margin: 0 16px 12px; padding: 12px 10px 12px 12px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
+.install-note[hidden] { display: none; }
+.install-note img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.install-note > div { flex: 1; min-width: 0; }
+.install-note b { font-size: 0.875rem; }
+.install-note p { font-size: 0.8125rem; color: var(--ink2); margin-top: 2px; line-height: 1.35; }
+.ios-share { width: 15px; height: 15px; vertical-align: -2px; fill: none; stroke: var(--jade); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.note-x { flex: none; width: 32px; height: 32px; border-radius: 10px; color: var(--muted); font-size: 1.25rem; line-height: 1; }
 .share-app { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--ivory); }
 .share-app h4 { font-size: 0.9375rem; }
 .share-app p { font-size: 0.8125rem; color: var(--ink2); margin-top: 2px; }
