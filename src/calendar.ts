@@ -47,6 +47,9 @@ export function googleCalendarUrl(m: Meeting, shareUrl?: string): string {
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
 
+/** Minutes before the start that the calendar alerts the phone, and with it any paired smartwatch. */
+export const reminderMinutes = (m: Meeting) => (m.kind === 'deadline' ? 60 : 10);
+
 function icsEvent(m: Meeting, shareUrl?: string): EventAttributes {
   const { start, end } = calendarSpan(m);
   return {
@@ -61,6 +64,7 @@ function icsEvent(m: Meeting, shareUrl?: string): EventAttributes {
     endOutputType: 'utc',
     description: m.notes || undefined,
     url: shareUrl,
+    alarms: [{ action: 'display', description: m.title, trigger: { minutes: reminderMinutes(m), before: true } }],
   };
 }
 

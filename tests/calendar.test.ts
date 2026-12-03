@@ -29,6 +29,9 @@ describe('calendar outputs', () => {
     expect(ics).toContain('SUMMARY:Call with Florida team');
     expect(ics.replace(/\r?\n /g, '')).toContain('DESCRIPTION:Agenda: roof photos\\, lender update.\\nDial-in: ask Cliff');
     expect(ics).toContain('UID:abc-123@two-clocks');
+    // A built-in reminder, so the phone (and a paired watch) alerts 10 minutes before.
+    expect(ics).toContain('BEGIN:VALARM');
+    expect(ics).toMatch(/TRIGGER:-PT10M/);
     expect(icsFileName(m)).toBe('call-with-florida-team.ics');
   });
 });

@@ -6,6 +6,7 @@
     <title>Two Clocks · World time converter</title>
     <meta name="description" content="Turn a date and time in any city into the time and day anywhere else, and send meetings to Google Calendar, Apple Calendar or anyone with a link." />
     <meta name="theme-color" content="#F6F2EA" />
+    <script>try{var t=localStorage.getItem('two-clocks.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name="theme-color"]').content=d?'#10172A':'#F6F2EA'}catch(e){}</script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -22,6 +23,7 @@
         <button class="chip desk-only" id="installBtn" hidden>Install app</button>
         <button class="chip desk-only" id="floatBtn" title="A small clock and timer that stays on top of your other windows">Floating clock</button>
         <button class="chip on desk-only" id="shareAppBtn">Share</button>
+        <button class="iconbtn" id="themeBtn" aria-label="Appearance"></button>
         <button class="iconbtn" id="swapBtn" title="Swap direction" aria-label="Swap direction">⇄</button>
       </div>
     </header>

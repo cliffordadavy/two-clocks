@@ -10,6 +10,7 @@ import { aheadText, convert, dayBar, localMoment, shiftText, type HourKind } fro
 import { DEADLINE_MINUTES, embedCode, embedUrl, googleCalendarUrl, icsFile, icsFileMany, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
 import { fairRotation, timeLeftText, type Rotation } from './plan';
 import { markSvg, startMark } from './mark';
+import { THEME_NAME, getTheme, nextTheme, setTheme, watchTheme } from './theme';
 import { teamMessage } from './team';
 import { openFloat } from './float';
 import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
@@ -173,12 +174,16 @@ function swap() {
   setPlaces(state.to, state.from);
 }
 
-function barHtml(kinds: HourKind[], marker: number, extra = ''): string {
+const kindName = { work: 'during work hours', edge: 'early or late in the day', night: 'at night' } as const;
+
+/** A 24-hour bar. Screen readers hear one sentence instead, such as "9:00 PM in Tokyo, in the evening". */
+function barHtml(kinds: HourKind[], marker: number, extra = '', said = ''): string {
   const cls = { work: 'w', edge: 'd', night: 'n' } as const;
-  return `<div class="bar ${extra}">${kinds.map((k) => `<div class="${cls[k]}"></div>`).join('')}<i class="marker" style="left:${(marker * 100).toFixed(2)}%"></i></div>`;
+  const kind = kinds[Math.min(kinds.length - 1, Math.max(0, Math.floor(marker * kinds.length)))];
+  return `<div class="bar ${extra}" role="img" aria-label="${esc(said ? `${said}, ${kindName[kind]}` : kindName[kind])}">${kinds.map((k) => `<div class="${cls[k]}"></div>`).join('')}<i class="marker" style="left:${(marker * 100).toFixed(2)}%"></i></div>`;
 }
 
-const ticks = `<div class="tickrow"><span>12a</span><span>6a</span><span>noon</span><span>6p</span><span>12a</span></div>`;
+const ticks = `<div class="tickrow" aria-hidden="true"><span>12a</span><span>6a</span><span>noon</span><span>6p</span><span>12a</span></div>`;
 
 function renderOutput() {
   const c = convert(state.date, state.time, fromZone(), toZone());
@@ -206,19 +211,19 @@ function renderOutput() {
   const own = dayBar(c.from, toZone(), toZone());
   $('track').innerHTML = `
     <div class="trackname"><span>${c.to.toFormat('cccc')} in ${esc(target.city)}</span><span>${fmtTime(c.to)} marked</span></div>
-    ${barHtml(own.kinds, own.marker)}${ticks}`;
+    ${barHtml(own.kinds, own.marker, '', `${c.to.toFormat('cccc')} ${fmtTime(c.to)} in ${target.city}`)}${ticks}`;
 
   const places = [toZone(), fromZone(), ...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, Math.max(5, 2 + state.recent.length)).slice(0, 7);
   const rows = places.map((id) => {
     const b = dayBar(c.from, toZone(), id);
     const t = c.from.setZone(id);
-    return `<div class="gl"><span>${esc(cityOf(id))} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, id === toZone() ? 'home' : '')}</div>`;
+    return `<div class="gl"><span>${esc(cityOf(id))} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, id === toZone() ? 'home' : '', `${t.toFormat('cccc')} ${fmtTime(t)} in ${cityOf(id)}`)}</div>`;
   }).join('');
   $('view-zones').innerHTML = `
     <div class="ph"><h3>The same moment in your places</h3><span class="label">${c.from.toFormat('ccc LLL d · h:mm a')} ${esc(cityOf(fromZone()))}</span></div>
     <div class="grid24">${rows}
       <div class="gl"><span></span>${ticks.replace('tickrow', 'tickrow home-ticks')}</div>
-      <div class="legend"><span style="--c:#CFE5DC">Work hours</span><span style="--c:#F1E3C6">Early / evening</span><span style="--c:#2C3A63">Night</span><span style="--c:#B9772A">Chosen time</span></div>
+      <div class="legend" aria-hidden="true"><span style="--c:var(--bar-w)">Work hours</span><span style="--c:var(--bar-d)">Early / evening</span><span style="--c:var(--bar-n)">Night</span><span style="--c:var(--amber-glow)">Chosen time</span></div>
     </div>`;
 }
 
@@ -286,6 +291,9 @@ sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); 
 
 function showSheet(html: string) {
   sheet.innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
+  // Name the panel for screen readers from its first heading or label.
+  const name = sheet.querySelector('h2, h3, .label, legend')?.textContent?.trim();
+  if (name) sheet.setAttribute('aria-label', name); else sheet.removeAttribute('aria-label');
   if (!sheet.open) sheet.showModal();
 }
 
@@ -507,7 +515,7 @@ function openRotation() {
   showSheet(`
     <form id="rotForm">
       <div class="label">Repeating meeting</div>
-      <p class="sheet-lead">Two Clocks picks a time each week and takes turns with the early, late and night hours, so they don't always land on the same people.</p>
+      <p class="sheet-lead">Two Clocks picks a time each week that keeps everyone out of their night and weekend where it can, and spreads the early and late calls so they don't always land on the same people.</p>
       <label class="field wide"><span>What is it?</span><input id="rTitle" maxlength="120" placeholder="Weekly team call" value="${esc(rot.title)}"></label>
       <div id="rPlaces"></div>
       <button type="button" class="chip add" id="rAdd">＋ Add a place</button>
@@ -567,13 +575,13 @@ function showRotation(r: Rotation) {
   const weeks = r.weeks.map((w) => {
     const first = DateTime.fromISO(w.start).setZone(w.places[0].zone);
     return `<div class="rw"><div class="rw-h">Week ${w.week} · ${first.toFormat('ccc LLL d')}</div>
-      ${w.places.map((p) => `<div class="rw-p"><i class="dot ${p.comfort}" title="${comfortName[p.comfort]}"></i><span>${esc(cityOf(p.zone))}</span><b>${DateTime.fromISO(w.start).setZone(p.zone).toFormat('ccc h:mm a')}</b></div>`).join('')}
+      ${w.places.map((p) => `<div class="rw-p"><i class="dot ${p.comfort}" title="${comfortName[p.comfort]}" aria-hidden="true"></i><span>${esc(cityOf(p.zone))}</span><b>${DateTime.fromISO(w.start).setZone(p.zone).toFormat('ccc h:mm a')}<span class="sr">, ${comfortName[p.comfort]}</span></b></div>`).join('')}
     </div>`;
   }).join('');
   showSheet(`
     <div class="label">${esc(rot.title || 'Weekly meeting')} · ${r.weeks.length} weeks</div>
     <p class="sheet-lead">${summary}</p>
-    <div class="legend-row"><span><i class="dot work"></i>Work hours</span><span><i class="dot edge"></i>Early or late</span><span><i class="dot night"></i>Night</span></div>
+    <div class="legend-row" aria-hidden="true"><span><i class="dot work"></i>Work hours</span><span><i class="dot edge"></i>Early or late</span><span><i class="dot night"></i>Night</span></div>
     <div class="rweeks">${weeks}</div>
     <button class="opt" id="rIcs"><i class="a">↓</i><div>Download all weeks (.ics)<small>One file for Apple Calendar, Outlook or Google</small></div></button>
     <div class="row small-actions">
@@ -675,7 +683,10 @@ function toast(msg: string) {
 
 function go(tab: string) {
   document.body.dataset.tab = tab;
-  document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === tab));
+  document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.go === tab);
+    if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   window.scrollTo({ top: 0 });
 }
 
@@ -696,6 +707,23 @@ function openFromLink() {
 document.querySelector('.brand .mark')?.replaceWith(document.createRange().createContextualFragment(markSvg()));
 const refreshMark = startMark(document.querySelector('.brand')!, () => [state.from, state.to]);
 $('swapBtn').onclick = swap;
+// Drawn icons, because the text symbols are too small and look different on every device.
+const svg = (body: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const THEME_ICON = {
+  system: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>'),
+  dark: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+} as const;
+const themeBtn = $<HTMLButtonElement>('themeBtn');
+const showTheme = () => {
+  const t = getTheme();
+  themeBtn.innerHTML = THEME_ICON[t];
+  themeBtn.setAttribute('aria-label', `Appearance: ${THEME_NAME[t]}. Change it`);
+  themeBtn.title = `Appearance: ${THEME_NAME[t]}`;
+};
+themeBtn.onclick = () => { const t = nextTheme(); setTheme(t); showTheme(); toast(`Appearance: ${THEME_NAME[t]}`); };
+showTheme();
+watchTheme(window);
 $('floatBtn').onclick = async () => {
   const how = await openFloat();
   if (how === 'window') toast('Opened in a small window. Chrome and Edge can keep it on top.');

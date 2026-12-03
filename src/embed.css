@@ -1,20 +1,24 @@
-:root { --ink: #14213D; --ink2: #4A5468; --muted: #6E7790; --line: #E4DED2; --jade: #1F6F5C; --jade-soft: #E3EFEA; --amber: #B9772A; --amber-soft: #F6EAD8;
+:root { --paper: #FFFFFF; --ink: #14213D; --ink2: #4A5468; --muted: #5F6780; --line: #E4DED2; --jade: #1F6F5C; --jade-soft: #E3EFEA; --amber: #8F5A1C; --amber-soft: #F6EAD8; --mark-ring: transparent;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", serif; color-scheme: light; }
+/* The card follows the visitor's light or dark setting. */
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #18223A; --ink: #EEF1F7; --ink2: #C3CADB; --muted: #9AA4BC; --line: #2B3550; --jade: #6CCBAA; --jade-soft: #173A31; --amber: #E8AE62; --amber-soft: #3A2D1B; --mark-ring: #3E4A6A; color-scheme: dark; }
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body.em-body { background: transparent; color: var(--ink); font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 2px; }
-.em { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; max-width: 476px; }
+body.em-body { background: transparent; color: var(--ink); font: 0.875rem/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 2px; }
+.em { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; max-width: 476px; }
 .em-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.em-kind { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
-.em-left { font-size: 12px; font-weight: 600; color: var(--amber); background: var(--amber-soft); border-radius: 999px; padding: 3px 10px; }
-.em h1 { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.2; margin: 6px 0 4px; overflow-wrap: anywhere; }
-.em-when { font-size: 15px; }
+.em-kind { font-size: 0.6875rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.em-left { font-size: 0.75rem; font-weight: 600; color: var(--amber); background: var(--amber-soft); border-radius: 999px; padding: 3px 10px; }
+.em h1 { font-family: var(--serif); font-weight: 400; font-size: 1.375rem; line-height: 1.2; margin: 6px 0 4px; overflow-wrap: anywhere; }
+.em-when { font-size: 0.9375rem; }
 .em-when b { font-weight: 600; }
-.em-where { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.em-where { color: var(--muted); font-size: 0.7812rem; margin-top: 2px; }
 .em-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .em a { text-decoration: none; }
-.em-add { color: var(--jade); font-weight: 600; font-size: 13px; }
-.em-brand { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 12px; font-weight: 600; }
-.em-brand svg.mark { width: 20px; height: 20px; }
+.em-add { color: var(--jade); font-weight: 600; font-size: 0.8125rem; }
+.em-brand { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 0.75rem; font-weight: 600; }
+.em-brand svg.mark { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px var(--mark-ring); }
 .em .hand line { stroke: #14213D; stroke-linecap: round; }
 .em .hand.h line { stroke-width: 1.5; }
 .em .hand.m line { stroke-width: 1.1; }

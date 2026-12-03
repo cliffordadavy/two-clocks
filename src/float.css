@@ -5,14 +5,14 @@ body.fl-body { background: var(--ivory, #F6F2EA); padding: 0; min-height: 0; ove
 .fl-c { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 10px 8px 9px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
 .fl-c .face { width: 86px; height: 86px; display: block; margin-bottom: 6px; }
 .face .rim { stroke-width: 3; }
-.face.f0 .rim { fill: var(--amber-soft); stroke: var(--amber); }
-.face.f1 .rim { fill: var(--jade-soft); stroke: #8FC9B7; }
+.face.f0 .rim { fill: var(--amber-soft); stroke: var(--amber-glow); }
+.face.f1 .rim { fill: var(--jade-soft); stroke: var(--mint); }
 .face .tick { stroke: var(--ink2); stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
 .face .tick.q { stroke-width: 2.6; opacity: .9; }
 .face .hand line { stroke: var(--ink); stroke-linecap: round; }
 .face .hand.h line { stroke-width: 5; }
 .face .hand.m line { stroke-width: 3.4; }
-.face.f0 .hand.s line { stroke: var(--amber); stroke-width: 1.4; }
+.face.f0 .hand.s line { stroke: var(--amber-glow); stroke-width: 1.4; }
 .face.f1 .hand.s line { stroke: var(--jade); stroke-width: 1.4; }
 .face .pin { fill: var(--ink); }
 .face .hand { transition: transform .25s cubic-bezier(.22,1,.36,1); }
@@ -21,32 +21,32 @@ body.fl-body { background: var(--ivory, #F6F2EA); padding: 0; min-height: 0; ove
 .fl-c.night .tick, .fl-c.night .hand.h line, .fl-c.night .hand.m line { stroke: #F6F2EA; }
 .fl-c.night .pin { fill: #F6F2EA; }
 .fl-c.night .fl-d { color: #C9CFE0; }
-.fl-city { font-weight: 600; font-size: 13px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fl-t { font-family: var(--serif); font-size: 20px; line-height: 1.15; }
-.fl-d { font-size: 11px; color: var(--muted); }
-.fl-next { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 13px; display: flex; flex-direction: column; min-width: 0; }
-.fl-next span { color: var(--jade); font-weight: 600; font-size: 12px; }
+.fl-city { font-weight: 600; font-size: 0.8125rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-t { font-family: var(--serif); font-size: 1.25rem; line-height: 1.15; }
+.fl-d { font-size: 0.6875rem; color: var(--muted); }
+.fl-next { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 0.8125rem; display: flex; flex-direction: column; min-width: 0; }
+.fl-next span { color: var(--jade); font-weight: 600; font-size: 0.75rem; }
 .fl-next b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-timer { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.fl-time { font-family: var(--serif); font-size: 44px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.fl-time { font-family: var(--serif); font-size: 2.75rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
 .fl-bar { height: 4px; border-radius: 4px; background: var(--ivory); overflow: hidden; }
 .fl-bar i { display: block; height: 100%; background: var(--jade); border-radius: 4px; }
 .fl-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.fl-presets button, .fl-own input { border: 1px solid var(--line); border-radius: 10px; padding: 6px 0; font-size: 12px; font-weight: 600; background: var(--paper); text-align: center; width: 100%; }
+.fl-presets button, .fl-own input { border: 1px solid var(--line); border-radius: 10px; padding: 6px 0; font-size: 0.75rem; font-weight: 600; background: var(--paper); text-align: center; width: 100%; }
 .fl-presets button[aria-pressed="true"] { background: var(--jade-soft); border-color: var(--jade); color: var(--jade); }
 .fl-own input { appearance: textfield; -moz-appearance: textfield; }
 .fl-own input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .fl-btns { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .fl-btns button { border-radius: 12px; padding: 10px; font-weight: 600; border: 1px solid var(--line); }
-.fl-btns .fl-go { background: var(--ink); color: #fff; border-color: var(--ink); }
-.fl-ring { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--amber-soft); border: 1px solid var(--amber); color: var(--ink); border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+.fl-btns .fl-go { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.fl-ring { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--amber-soft); border: 1px solid var(--amber); color: var(--ink); border-radius: 12px; padding: 8px 10px; font-size: 0.8125rem; font-weight: 600; }
 .fl-ring span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fl-ring button { background: var(--amber); color: #fff; border-radius: 9px; padding: 6px 12px; font-weight: 700; flex: none; }
-.fl-set { font-size: 13px; }
+.fl-ring button { background: var(--btn-warm); color: #fff; border-radius: 9px; padding: 6px 12px; font-weight: 700; flex: none; }
+.fl-set { font-size: 0.8125rem; }
 .fl-set summary { cursor: pointer; color: var(--ink2); font-weight: 600; padding: 2px 2px 6px; }
 .fl-set label { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; padding: 5px 2px; }
-.fl-set select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 6px; background: var(--paper); font-size: 13px; }
-.fl-set #test { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); font-size: 11px; }
+.fl-set select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 6px; background: var(--paper); font-size: 0.8125rem; }
+.fl-set #test { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); font-size: 0.6875rem; }
 .fl-set label:nth-of-type(2) { grid-template-columns: 1fr auto; }
-.fl-note { color: var(--muted); font-size: 11px; padding: 4px 2px 0; }
+.fl-note { color: var(--muted); font-size: 0.6875rem; padding: 4px 2px 0; }
 @media (prefers-reduced-motion: reduce) { .face .hand { transition: none; } }

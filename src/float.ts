@@ -5,6 +5,7 @@ import { faceSvg, setHands } from './mark.js';
 import { chimeKey, chimesDue, clockText, newTimer, nextUp, pauseTimer, remaining, resetTimer, running, startTimer, type Timer } from './alarm.js';
 import { SOUNDS, soundPlayer, type SoundName } from './sound.js';
 import { loadMeetings, loadPrefs, loadShared } from './store.js';
+import { applyTheme, watchTheme } from './theme.js';
 
 // The floating clock: a small window that stays on top of other windows on a computer.
 // It shows your two places, the next meeting, a timer with an alarm, and an optional chime before meetings.
@@ -101,8 +102,10 @@ export function mountFloat(win: Window) {
     }
   };
   const ring = (text: string, seconds: number) => {
-    $('ringText').textContent = text;
+    // Show the alert first, then fill it, so screen readers announce the words aloud.
     $('ring').hidden = false;
+    $('ringText').textContent = '';
+    win.requestAnimationFrame(() => { $('ringText').textContent = text; });
     doc.title = '⏰ ' + text;
     sound.ring(settings.sound, seconds);
     win.focus();
@@ -178,6 +181,8 @@ export async function openFloat(): Promise<'top' | 'window' | 'blocked'> {
           }
         }
       }
+      applyTheme(win.document);
+      watchTheme(win);
       mountFloat(win);
       return 'top';
     } catch { /* fall through to a normal small window */ }

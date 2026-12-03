@@ -4,5 +4,7 @@ import '@fontsource/inter/600.css';
 import './style.css';
 import './float.css';
 import { mountFloat } from './float.js';
+import { watchTheme } from './theme.js';
 
+watchTheme(window);
 mountFloat(window);

@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/banner.png" alt="Two Clocks on a phone, converting 9:00 AM in Tokyo to London time, next to a list of saved appointments" width="100%">
+  <img src="docs/banner.png" alt="Two Clocks on two phones: converting 9:00 AM in Tokyo to London time in light mode, and a list of saved appointments in dark mode" width="100%">
 </p>
 
 ## Why I built this
@@ -43,10 +43,13 @@ It's free, it needs no account, and anyone can use it.
 - **Shares meetings with a link.** Whoever opens the link sees the meeting in their own time zone, notes included, and can add it to their own calendar.
 - **Shares to Slack or Teams.** Copy a ready message that lists the time in each of your team's places, with the link, and paste it into a channel. Two Clocks remembers your team's places.
 - **Deadlines with a countdown.** Save a deadline instead of a meeting, and everyone who opens its link sees it in their own time with the time left.
-- **Repeating meetings that share the awkward hours.** For a weekly meeting across far-apart places, Two Clocks plans the weeks so the early, late and night calls take turns instead of always landing on the same people.
+- **Repeating meetings planned fairly.** For a weekly meeting across far-apart places, Two Clocks plans the weeks so nobody meets at night or on their weekend where that can be avoided, and spreads the early and late calls so they don't always land on the same people.
+- **Reminders on your phone and watch.** Every calendar invite carries its own reminder: 10 minutes before a meeting and an hour before a deadline. Your phone shows it, and so does a paired smartwatch (Apple Watch, Wear OS, Galaxy Watch and others).
 - **A card for your website or Notion.** Put a meeting or deadline on any page, and each visitor sees it in their own time.
 - **A floating clock with a timer.** On a computer, a small window stays on top of your other windows with both clocks, your next meeting, a timer and an alarm sound, and can chime a few minutes before each meeting.
 - **Works with AI assistants and workflows.** Claude and other assistants can use it as a connector, and tools like n8n, Zapier and Make can call it to convert times or make calendar invites.
+- **Light and dark mode.** It follows your device's setting, or you can pick one with the button at the top.
+- **Made for everyone.** It works with a keyboard alone and with screen readers, reads clearly for people with low vision, respects larger text settings, and keeps motion down for people who ask their device for less.
 - **Installs like an app.** Put it on your phone's home screen or your computer. It keeps working offline.
 
 ## Use cases
@@ -57,7 +60,7 @@ It's free, it needs no account, and anyone can use it.
 
 **Telling everyone the right time.** Save the meeting and send the link. Each person sees it in their own time, so nobody has to convert anything or guess.
 
-**Never missing a call.** Add the meeting to your own calendar in one tap, and your phone reminds you at the right local time.
+**Never missing a call.** Add the meeting to your own calendar in one tap, and your phone and watch remind you at the right local time.
 
 **Travelling.** Plan calls back home while you're away, and see straight away when the call falls on the next day.
 
@@ -65,7 +68,7 @@ It's free, it needs no account, and anyone can use it.
 
 **Family and friends overseas.** Find an hour for a video call that suits both sides.
 
-**A weekly call with the whole team.** London, Los Angeles and Bangalore can't share a work day. Two Clocks plans eight weeks so each place takes its turn with the early or late call, and nobody meets at night.
+**A weekly call with the whole team.** London, Los Angeles and Bangalore can't share a work day. Two Clocks plans eight weeks so nobody meets at night, spreads the early and late calls as far as the hours allow, and shows each place's share.
 
 **Staying on time at your desk.** Keep the floating clock in a corner of your screen, start a 25-minute timer, and hear a soft chime five minutes before the next meeting.
 
@@ -80,11 +83,39 @@ It's free, it needs no account, and anyone can use it.
   &nbsp;
   <img src="docs/phone-appointment.png" alt="Making a new appointment with notes" width="30%">
   &nbsp;
-  <img src="docs/phone-appointments.png" alt="A list of saved appointments, each shown in your time and theirs" width="30%">
+  <img src="docs/phone-appointments.png" alt="A list of saved appointments, each shown in your time and theirs, with a deadline counting down" width="30%">
+</p>
+
+<p align="center">
+  <img src="docs/phone-deadline.png" alt="A deadline with the time left, and the ways to add it to a calendar or share it" width="30%">
+  &nbsp;
+  <img src="docs/phone-team.png" alt="A ready message for Slack or Teams with the time in each of the team's places" width="30%">
+  &nbsp;
+  <img src="docs/phone-rotation.png" alt="An eight-week plan for a weekly call across London, Los Angeles and Bangalore" width="30%">
 </p>
 
 <p align="center">
   <img src="docs/desktop.png" alt="The computer view: the same moment in several places, with saved appointments" width="100%">
+</p>
+
+**Dark mode.** It follows your device, or you can choose it with the button at the top.
+
+<p align="center">
+  <img src="docs/phone-convert-dark.png" alt="The converter in dark mode" width="30%">
+  &nbsp;
+  <img src="docs/phone-appointments-dark.png" alt="Saved appointments in dark mode" width="30%">
+  &nbsp;
+  <img src="docs/phone-rotation-dark.png" alt="The weekly call plan in dark mode" width="30%">
+</p>
+
+<p align="center">
+  <img src="docs/desktop-dark.png" alt="The computer view in dark mode" width="100%">
+</p>
+
+**The floating clock and the website card**, in light and dark.
+
+<p align="center">
+  <img src="docs/floating-clock-and-card.png" alt="The floating clock with both clocks, the next meeting and a 25-minute timer, next to a meeting card for a website, each in light and dark" width="100%">
 </p>
 
 ## How to use it
@@ -95,7 +126,7 @@ It's free, it needs no account, and anyone can use it.
 4. Tap **Make it an appointment** to save it with notes.
 5. Open the appointment to add it to your calendar, or to send its link to the other people.
 
-The ⇄ button at the top swaps the two places.
+The ⇄ button at the top swaps the two places. The round button next to it switches between your device's setting, dark and light.
 
 ## Connect it to your AI assistant
 
@@ -111,7 +142,7 @@ In Claude, go to **Settings → Connectors → Add custom connector** and paste 
 |---|---|
 | `convert_time` | A time in one place, shown in other places, with the day |
 | `find_meeting_time` | The best start times on a day for several places |
-| `plan_fair_rotation` | A weekly meeting plan that shares out the early, late and night hours |
+| `plan_fair_rotation` | A weekly meeting plan that avoids night and weekend hours and shares out the early and late ones |
 | `make_share_link` | A link that shows a meeting or deadline in each person's own time, plus calendar links |
 
 ## Use it in your workflows
@@ -144,6 +175,22 @@ Open a saved appointment and choose **Put it on a website or Notion**. Copy the 
 
 On a computer, click **Floating clock** at the top. In Chrome and Edge it stays on top of your other windows; in Safari and Firefox it opens as a small window. It shows both your places, your next meeting, a timer with quick picks (5, 15, 25 minutes or an hour) and an alarm sound you can choose. Under **Sound and reminders** you can have it chime 5, 10 or 15 minutes before each saved meeting. Sounds play while the floating clock or Two Clocks is open.
 
+## Reminders on your watch
+
+When you add a meeting to your calendar from Two Clocks, the invite carries a reminder: 10 minutes before a meeting, and an hour before a deadline. Your calendar app shows it on your phone, and a paired smartwatch shows it too. The same goes for the invites from the workflow links and for every week of a repeating meeting. You can change or remove the reminder in your calendar app as usual.
+
+## Accessibility
+
+Two Clocks is built so anyone can use it:
+
+- **Keyboard:** every button, tab and form works with the keyboard, focus is always visible, and Escape closes any panel.
+- **Screen readers:** buttons and panels have names, the 24-hour bars are read out in words ("Tuesday 9:00 AM in Tokyo, during work hours"), and the floating clock's alarm is announced.
+- **Low vision:** text and background colours meet the WCAG AA contrast level in light and dark mode, and text grows with your browser's text size setting.
+- **Less motion:** if your device asks for less motion, the clock hands step instead of sweeping and the other animations stop.
+- **Colour is never the only sign:** work, early or late, and night hours are also written in words.
+
+If something doesn't work for you, please open an issue.
+
 ## Install it on your phone or computer
 
 - **iPhone or iPad (Safari):** tap the Share button, then **Add to Home Screen**.
@@ -159,7 +206,7 @@ There are no accounts and no database. Your appointments stay on your own device
 ```
 npm install
 npm run dev        # local preview
-npm test           # conversion, calendar, share link, planner, timer and connector checks
+npm test           # conversion, place search, calendar and reminders, share link, planner, timer and connector checks
 npm run build      # static site in dist/, ready for Vercel
 ```
 
