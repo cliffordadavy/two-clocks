@@ -1,7 +1,7 @@
 {
-  "name": "Two Clocks · USA to Vietnam time",
+  "name": "Two Clocks · World time converter",
   "short_name": "Two Clocks",
-  "description": "Turn a US date and time into Vietnam time, see the day, and share meetings.",
+  "description": "Turn a time in any city into the time and day anywhere else, and share meetings.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

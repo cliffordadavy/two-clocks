@@ -49,6 +49,20 @@ body[data-tab="shared"] #view-convert, body[data-tab="shared"] #view-appts { dis
 .zone small { font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 8px; }
 .zone select { appearance: none; -webkit-appearance: none; width: 100%; border: 0; background: transparent; padding: 11px 36px 11px 12px; font-weight: 600; font-size: 15px; }
 .zone > span { position: absolute; right: 14px; color: var(--muted); pointer-events: none; }
+/* place picker: type any city or country */
+.zp-in { width: 100%; border: 0; background: transparent; padding: 11px 36px 11px 12px; font-weight: 600; font-size: 16px; text-overflow: ellipsis; }
+.zp-in:focus-visible { outline: none; }
+.zp-list { margin-top: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.zp-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; }
+.zp-opt span { min-width: 0; }
+.zp-opt b { display: block; font-weight: 600; font-size: 15px; }
+.zp-opt small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zp-opt em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+.zp-opt.on, .zp-opt:hover { background: var(--jade-soft); }
+.zp-hint { font-size: 12px; color: var(--muted); padding: 8px 10px 4px; }
+.picker-field { margin-top: 8px; }
+.picker-field .label { font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.picker-field .zone { margin-top: 4px; }
 .chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .chip { font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink2); background: var(--paper); white-space: nowrap; }
 .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -158,7 +172,7 @@ body[data-tab="shared"] #view-convert, body[data-tab="shared"] #view-appts { dis
   .gl { display: grid; grid-template-columns: 190px 1fr; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink2); }
   .gl b { color: var(--ink); font-weight: 600; }
   .gl .bar { margin-top: 0; height: 28px; }
-  .gl .bar.vn { border: 2px solid var(--jade); }
+  .gl .bar.home { border: 2px solid var(--jade); }
   .grid24 { margin-top: 16px; }
   .legend { display: flex; gap: 16px; margin-top: 14px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
   .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; background: var(--c); }
