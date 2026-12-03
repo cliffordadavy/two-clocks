@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Two Clocks · USA to Vietnam time</title>
-    <meta name="description" content="Turn a US date and time into Vietnam time, see the day of the week, and send meetings to Google Calendar, Apple Calendar or anyone with a link." />
+    <title>Two Clocks · World time converter</title>
+    <meta name="description" content="Turn a date and time in any city into the time and day anywhere else, and send meetings to Google Calendar, Apple Calendar or anyone with a link." />
     <meta name="theme-color" content="#F6F2EA" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
@@ -12,12 +12,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Two Clocks" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta property="og:title" content="Two Clocks · USA to Vietnam time" />
-    <meta property="og:description" content="See any US time in Vietnam time, with the day, and share meetings that show in each person's own time zone." />
+    <meta property="og:title" content="Two Clocks · World time converter" />
+    <meta property="og:description" content="See any time in any other place, with the day, and share meetings that show in each person's own time zone." />
   </head>
   <body data-tab="convert">
     <header class="top">
-      <div class="brand"><span class="mark" aria-hidden="true"></span>Two Clocks <span class="sub">USA ⇄ Vietnam</span></div>
+      <div class="brand"><span class="mark" aria-hidden="true"></span>Two Clocks <span class="sub">Any place ⇄ any place</span></div>
       <div class="top-actions">
         <button class="chip desk-only" id="installBtn" hidden>Install app</button>
         <button class="chip on desk-only" id="shareAppBtn">Share</button>
@@ -34,7 +34,7 @@
       </section>
 
       <div class="col-right">
-        <section class="panel desk-only" id="view-zones" aria-label="The same moment across the USA"></section>
+        <section class="panel desk-only" id="view-zones" aria-label="The same moment in your places"></section>
         <section class="panel" id="view-appts" aria-label="Your appointments"></section>
         <section class="panel" id="view-shared" aria-label="Shared"></section>
       </div>

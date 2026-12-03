@@ -4,18 +4,23 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './style.css';
 import { DateTime } from 'luxon';
-import { CHIP_ZONES, US_ZONES, VIETNAM, canonicalZone, zoneById } from './zones';
+import { DEFAULT_FROM, FALLBACK_TO, canonicalZone, searchZones, zoneById, zoneLabel, type Zone } from './zones';
 import { aheadText, convert, dayBar, localMoment, shiftText, type HourKind } from './time';
 import { googleCalendarUrl, icsFile, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
 import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
 
 // ---------- state ----------
-const prefs = loadPrefs();
-const viewerZone = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || VIETNAM.id);
+const viewerZone = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TO);
+const prefs = loadPrefs({
+  from: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
+  to: viewerZone,
+  recent: [],
+});
 const state = {
-  usZone: prefs.usZone,
-  reversed: prefs.reversed,
-  ...defaultDateTime(prefs.reversed ? VIETNAM.id : prefs.usZone),
+  from: canonicalZone(prefs.from),
+  to: canonicalZone(prefs.to),
+  recent: prefs.recent.map(canonicalZone),
+  ...defaultDateTime(prefs.from),
 };
 let meetings = loadMeetings();
 let shared = loadShared();
@@ -27,8 +32,9 @@ function defaultDateTime(zone: string) {
   return { date: next.toISODate()!, time: next.toFormat('HH:mm') };
 }
 
-const fromZone = () => (state.reversed ? VIETNAM.id : state.usZone);
-const toZone = () => (state.reversed ? state.usZone : VIETNAM.id);
+const fromZone = () => state.from;
+const toZone = () => state.to;
+const cityOf = (id: string) => zoneById(id).city;
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -37,51 +43,128 @@ function esc(s: string): string {
 const fmtTime = (d: DateTime) => d.toFormat('h:mm a');
 const zoneAbbr = (d: DateTime) => d.toFormat('ZZZZ');
 
-// ---------- converter ----------
-function zoneSelect(): string {
-  return `<label class="zone">
-    <select id="zoneSel" aria-label="US time zone">
-      ${US_ZONES.map((z) => `<option value="${z.id}" ${z.id === state.usZone ? 'selected' : ''}>${z.name} · ${esc(z.city)}</option>`).join('')}
-    </select><span aria-hidden="true">▾</span></label>`;
+function savePlaces() {
+  savePrefs({ from: state.from, to: state.to, recent: state.recent });
 }
 
+function remember(id: string) {
+  state.recent = [id, ...state.recent.filter((x) => x !== id)].slice(0, 8);
+}
+
+// ---------- place picker (any city or country) ----------
+// Shown before anything is typed, after the places used lately.
+const STARTERS = ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Asia/Dubai',
+  'Asia/Kolkata', 'Asia/Ho_Chi_Minh', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney'];
+
+function picker(key: string, value: string, label: string): string {
+  return `<div class="zp">
+    <div class="label">${label}</div>
+    <div class="zone"><input class="zp-in" id="zp-${key}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+      role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="zpl-${key}" aria-label="${label}: city or country"
+      value="${esc(zoneLabel(zoneById(value)))}" data-value="${esc(value)}"><span aria-hidden="true">⌕</span></div>
+    <div class="zp-list" id="zpl-${key}" role="listbox" hidden></div>
+  </div>`;
+}
+
+function optionHtml(z: Zone, on: boolean): string {
+  const where = [z.country, z.note].filter(Boolean).join(' · ');
+  const abbr = DateTime.now().setZone(z.id).toFormat('ZZZZ');
+  return `<button type="button" role="option" aria-selected="${on}" class="zp-opt ${on ? 'on' : ''}" data-id="${esc(z.id)}">
+    <span><b>${esc(z.city)}</b><small>${esc(where)}</small></span><em>${esc(abbr)}</em></button>`;
+}
+
+function bindPicker(key: string, onPick: (id: string) => void) {
+  const inp = $<HTMLInputElement>(`zp-${key}`);
+  const list = $(`zpl-${key}`);
+  let items: Zone[] = [];
+  let active = 0;
+  const show = (q: string) => {
+    items = q.trim()
+      ? searchZones(q, 30)
+      : [...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, 12).map(zoneById);
+    active = Math.min(active, Math.max(items.length - 1, 0));
+    list.innerHTML = (q.trim() ? '' : `<p class="zp-hint">Type any city or country</p>`)
+      + (items.map((z, i) => optionHtml(z, i === active)).join('') || `<p class="zp-hint">No place matches “${esc(q)}”</p>`);
+    list.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+  };
+  const close = () => {
+    list.hidden = true;
+    inp.setAttribute('aria-expanded', 'false');
+    inp.value = zoneLabel(zoneById(inp.dataset.value!));
+  };
+  const pick = (id: string) => {
+    inp.dataset.value = id;
+    remember(id);
+    close();
+    inp.blur();
+    onPick(id);
+  };
+  inp.onfocus = () => { active = 0; inp.select(); show(''); };
+  inp.oninput = () => { active = 0; show(inp.value); };
+  inp.onblur = close;
+  inp.onkeydown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % Math.max(items.length, 1);
+      show(inp.value === zoneLabel(zoneById(inp.dataset.value!)) ? '' : inp.value);
+      list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (items[active]) pick(items[active].id);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      inp.blur();
+    }
+  };
+  // Keep focus in the box while tapping a choice, so the choice lands.
+  list.onpointerdown = (e) => e.preventDefault();
+  list.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    if (b) pick(b.dataset.id!);
+  };
+}
+
+/** Value currently chosen in a picker. */
+const pickedZone = (key: string) => $<HTMLInputElement>(`zp-${key}`).dataset.value!;
+
+// ---------- converter ----------
 function chips(): string {
-  return `<div class="chips" role="group" aria-label="Quick pick">
-    ${CHIP_ZONES.map((z) => `<button class="chip ${z.id === state.usZone ? 'on' : ''}" data-zone="${z.id}">${z.name}</button>`).join('')}
+  const ids = state.recent.filter((id) => id !== state.from && id !== state.to).slice(0, 5);
+  if (!ids.length) return '';
+  return `<div class="chips" role="group" aria-label="Recent places">
+    ${ids.map((id) => `<button class="chip" data-zone="${esc(id)}">${esc(cityOf(id))}</button>`).join('')}
   </div>`;
 }
 
 function renderInput() {
-  const vn = `<div class="zone fixed">Vietnam<small>Ho Chi Minh City · ICT</small></div>`;
   $('inputCard').innerHTML = `
-    <div class="label">From · ${state.reversed ? 'Vietnam' : 'USA'}</div>
-    ${state.reversed ? vn : zoneSelect()}
-    ${state.reversed ? `<div class="label to-label">To · USA</div>${zoneSelect()}` : ''}
+    ${picker('from', state.from, 'From')}
     ${chips()}
+    <div class="to-label">${picker('to', state.to, 'To')}</div>
     <div class="row">
       <label class="field"><span>Date</span><input type="date" id="dateIn" value="${state.date}" required></label>
       <label class="field"><span>Time</span><input type="time" id="timeIn" value="${state.time}" required></label>
     </div>`;
-  $<HTMLSelectElement>('zoneSel').onchange = (e) => setZone((e.target as HTMLSelectElement).value);
-  $('inputCard').querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => (b.onclick = () => setZone(b.dataset.zone!)));
+  bindPicker('from', (id) => setPlaces(id, state.to));
+  bindPicker('to', (id) => setPlaces(state.from, id));
+  $('inputCard').querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => (b.onclick = () => { remember(b.dataset.zone!); setPlaces(b.dataset.zone!, state.to); }));
   $<HTMLInputElement>('dateIn').oninput = (e) => { state.date = (e.target as HTMLInputElement).value; renderOutput(); };
   $<HTMLInputElement>('timeIn').oninput = (e) => { state.time = (e.target as HTMLInputElement).value; renderOutput(); };
 }
 
-function setZone(id: string) {
-  state.usZone = id;
-  savePrefs({ usZone: state.usZone, reversed: state.reversed });
+function setPlaces(from: string, to: string) {
+  state.from = from;
+  state.to = to;
+  savePlaces();
   renderInput();
   renderOutput();
 }
 
 function swap() {
   const c = convert(state.date, state.time, fromZone(), toZone());
-  state.reversed = !state.reversed;
   if (c) { state.date = c.to.toISODate()!; state.time = c.to.toFormat('HH:mm'); }
-  savePrefs({ usZone: state.usZone, reversed: state.reversed });
-  renderInput();
-  renderOutput();
+  setPlaces(state.to, state.from);
 }
 
 function barHtml(kinds: HourKind[], marker: number, extra = ''): string {
@@ -105,7 +188,7 @@ function renderOutput() {
   const [hm, ap] = fmtTime(c.to).split(' ');
   result.innerHTML = `
     <div class="${night ? 'moon' : 'sun'}" aria-hidden="true"></div>
-    <div class="label">In ${target.name} · ${esc(target.city)}</div>
+    <div class="label">In ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
     <div class="big">${hm}<small>${ap}</small></div>
     <div class="day serif">${c.to.toFormat('cccc, LLL d')}</div>
     <div class="badges">
@@ -116,33 +199,33 @@ function renderOutput() {
 
   const own = dayBar(c.from, toZone(), toZone());
   $('track').innerHTML = `
-    <div class="trackname"><span>Your ${c.to.toFormat('cccc')} in ${target.name}</span><span>${fmtTime(c.to)} marked</span></div>
+    <div class="trackname"><span>${c.to.toFormat('cccc')} in ${esc(target.city)}</span><span>${fmtTime(c.to)} marked</span></div>
     ${barHtml(own.kinds, own.marker)}${ticks}`;
 
-  const src = zoneById(fromZone());
-  const rows = [VIETNAM, ...CHIP_ZONES].map((z) => {
-    const b = dayBar(c.from, VIETNAM.id, z.id);
-    const t = c.from.setZone(z.id);
-    return `<div class="gl"><span>${z.name} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, z.id === VIETNAM.id ? 'vn' : '')}</div>`;
+  const places = [toZone(), fromZone(), ...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, Math.max(5, 2 + state.recent.length)).slice(0, 7);
+  const rows = places.map((id) => {
+    const b = dayBar(c.from, toZone(), id);
+    const t = c.from.setZone(id);
+    return `<div class="gl"><span>${esc(cityOf(id))} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, id === toZone() ? 'home' : '')}</div>`;
   }).join('');
   $('view-zones').innerHTML = `
-    <div class="ph"><h3>The same moment across the USA</h3><span class="label">${c.from.toFormat('ccc LLL d · h:mm a')} ${src.name}</span></div>
+    <div class="ph"><h3>The same moment in your places</h3><span class="label">${c.from.toFormat('ccc LLL d · h:mm a')} ${esc(cityOf(fromZone()))}</span></div>
     <div class="grid24">${rows}
-      <div class="gl"><span></span>${ticks.replace('tickrow', 'tickrow vn-ticks')}</div>
+      <div class="gl"><span></span>${ticks.replace('tickrow', 'tickrow home-ticks')}</div>
       <div class="legend"><span style="--c:#CFE5DC">Work hours</span><span style="--c:#F1E3C6">Early / evening</span><span style="--c:#2C3A63">Night</span><span style="--c:#B9772A">Chosen time</span></div>
     </div>`;
 }
 
 // ---------- appointments ----------
 function apptRow(m: Meeting, kind: 'mine' | 'shared'): string {
-  const vn = DateTime.fromISO(m.start).setZone(VIETNAM.id);
+  // Shown in this device's own time, with the meeting's place beside it when different.
+  const me = DateTime.fromISO(m.start).setZone(viewerZone);
   const src = DateTime.fromISO(m.start).setZone(m.zone);
-  const srcZone = zoneById(m.zone);
-  const srcText = m.zone === VIETNAM.id ? '' : ` · ${fmtTime(src)}${src.day !== vn.day ? ' ' + src.toFormat('ccc') : ''} ${srcZone.name}`;
+  const srcText = canonicalZone(m.zone) === viewerZone ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(cityOf(m.zone))}`;
   const past = endOf(m) < DateTime.now();
   return `<button class="appt ${past ? 'past' : ''}" data-open="${esc(m.id)}" data-kind="${kind}">
-    <div class="date"><span>${vn.toFormat('ccc').toUpperCase()}</span><b>${vn.day}</b><span>${vn.toFormat('LLL').toUpperCase()}</span></div>
-    <div class="appt-body"><h4>${esc(m.title)}</h4><p><b>${fmtTime(vn)} Vietnam</b>${srcText}</p>
+    <div class="date"><span>${me.toFormat('ccc').toUpperCase()}</span><b>${me.day}</b><span>${me.toFormat('LLL').toUpperCase()}</span></div>
+    <div class="appt-body"><h4>${esc(m.title)}</h4><p><b>${fmtTime(me)} ${esc(cityOf(viewerZone))}</b>${srcText}</p>
     ${m.notes ? `<p class="note-line">${esc(m.notes)}</p>` : ''}</div></button>`;
 }
 
@@ -203,9 +286,6 @@ const lengthText = (min: number) => (min < 60 ? `${min} min` : `${min / 60} hour
 function openForm(existing?: Meeting) {
   const zone = existing ? existing.zone : fromZone();
   const start = existing ? DateTime.fromISO(existing.start).setZone(zone) : localMoment(state.date, state.time, zone);
-  const zoneList = [VIETNAM, ...US_ZONES];
-  if (!zoneList.some((z) => z.id === zone)) zoneList.push(zoneById(zone));
-  const zoneOpts = zoneList.map((z) => `<option value="${z.id}" ${z.id === zone ? 'selected' : ''}>${z.name}</option>`).join('');
   showSheet(`
     <form id="apptForm" method="dialog">
       <div class="label">${existing ? 'Edit appointment' : 'New appointment'}</div>
@@ -214,8 +294,8 @@ function openForm(existing?: Meeting) {
         <label class="field"><span>Date</span><input type="date" id="fDate" required value="${start.isValid ? start.toISODate() : ''}"></label>
         <label class="field"><span>Time</span><input type="time" id="fTime" required value="${start.isValid ? start.toFormat('HH:mm') : ''}"></label>
       </div>
+      <div class="field wide picker-field">${picker('f', canonicalZone(zone), 'Place of this time')}</div>
       <div class="row">
-        <label class="field"><span>Time zone</span><select id="fZone">${zoneOpts}</select></label>
         <label class="field"><span>How long</span><select id="fLen">${LENGTHS.map((l) => `<option value="${l}" ${l === (existing?.minutes ?? 60) ? 'selected' : ''}>${lengthText(l)}</option>`).join('')}</select></label>
       </div>
       <label class="field wide"><span>Notes (optional)</span><textarea id="fNotes" rows="3" maxlength="1000" placeholder="Agenda, dial-in link, who is joining…">${esc(existing?.notes ?? '')}</textarea></label>
@@ -226,15 +306,20 @@ function openForm(existing?: Meeting) {
       </div>
     </form>`);
   const preview = () => {
-    const m = localMoment($<HTMLInputElement>('fDate').value, $<HTMLInputElement>('fTime').value, $<HTMLSelectElement>('fZone').value);
-    $('fPreview').textContent = m.isValid ? `In Vietnam: ${m.setZone(VIETNAM.id).toFormat('cccc, LLL d · h:mm a')}` : '';
+    const z = pickedZone('f');
+    const m = localMoment($<HTMLInputElement>('fDate').value, $<HTMLInputElement>('fTime').value, z);
+    // Show the time where you are; if that is the same place, show it in your "To" place.
+    const other = z !== viewerZone ? viewerZone : z !== toZone() ? toZone() : '';
+    const lead = other === viewerZone ? `Your time (${cityOf(other)})` : `In ${cityOf(other)}`;
+    $('fPreview').textContent = m.isValid && other ? `${lead}: ${m.setZone(other).toFormat('cccc, LLL d · h:mm a')}` : '';
   };
-  ['fDate', 'fTime', 'fZone'].forEach((id) => $(id).addEventListener('input', preview));
+  ['fDate', 'fTime'].forEach((id) => $(id).addEventListener('input', preview));
+  bindPicker('f', preview);
   preview();
   $('fCancel').onclick = () => sheet.close();
   $<HTMLFormElement>('apptForm').onsubmit = (e) => {
     e.preventDefault();
-    const z = $<HTMLSelectElement>('fZone').value;
+    const z = pickedZone('f');
     const s = localMoment($<HTMLInputElement>('fDate').value, $<HTMLInputElement>('fTime').value, z);
     if (!s.isValid) return toast('Please pick a date and time');
     const m: Meeting = {
@@ -255,10 +340,10 @@ function openForm(existing?: Meeting) {
 
 function timeLines(m: Meeting): string {
   const start = DateTime.fromISO(m.start);
-  const zones = [viewerZone, m.zone, VIETNAM.id].filter((z, i, a) => a.indexOf(z) === i);
+  const zones = [viewerZone, canonicalZone(m.zone)].filter((z, i, a) => a.indexOf(z) === i);
   return zones.map((z, i) => {
     const t = start.setZone(z);
-    const name = z === viewerZone ? (z === VIETNAM.id ? 'Vietnam' : `your time (${zoneById(z).name})`) : zoneById(z).name;
+    const name = z === viewerZone ? `your time (${cityOf(z)})` : zoneLabel(zoneById(z));
     return i === 0
       ? `<div class="when">${t.toFormat('ccc, LLL d · h:mm a')} <span>${esc(name)}</span></div>`
       : `<div class="when2">${t.toFormat('ccc, LLL d · h:mm a')} ${esc(name)} <span class="abbr">${zoneAbbr(t)}</span></div>`;
@@ -321,12 +406,12 @@ async function shareOrCopy(data: { title: string; text: string; url: string }, c
 }
 
 function shareMeeting(m: Meeting, link: string) {
-  const vn = DateTime.fromISO(m.start).setZone(VIETNAM.id);
-  shareOrCopy({ title: m.title, text: `${m.title}: ${vn.toFormat('ccc LLL d, h:mm a')} Vietnam time. Open to see it in your time zone:`, url: link }, 'Link copied');
+  const src = DateTime.fromISO(m.start).setZone(m.zone);
+  shareOrCopy({ title: m.title, text: `${m.title}: ${src.toFormat('ccc LLL d, h:mm a')} ${cityOf(m.zone)} time. Open to see it in your time zone:`, url: link }, 'Link copied');
 }
 
 function shareApp() {
-  shareOrCopy({ title: 'Two Clocks', text: 'Convert US times to Vietnam time and share meetings:', url: location.origin }, 'App link copied');
+  shareOrCopy({ title: 'Two Clocks', text: 'Convert any time between two places and share meetings:', url: location.origin }, 'App link copied');
 }
 
 // ---------- install (PWA) ----------

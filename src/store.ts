@@ -28,6 +28,20 @@ export const saveMeetings = (list: Meeting[]) => write(KEY, list);
 export const loadShared = () => read<Meeting[]>(SHARED_KEY, []).sort(byStart);
 export const saveShared = (list: Meeting[]) => write(SHARED_KEY, list);
 
-export interface Prefs { usZone: string; reversed: boolean }
-export const loadPrefs = () => read<Prefs>(PREFS_KEY, { usZone: 'America/New_York', reversed: false });
-export const savePrefs = (p: Prefs) => write(PREFS_KEY, p);
+const PREFS2_KEY = 'two-clocks.prefs.v2';
+
+/** from/to are the two places on the converter; recent are places picked lately, newest first. */
+export interface Prefs { from: string; to: string; recent: string[] }
+
+export function loadPrefs(defaults: Prefs): Prefs {
+  const p = read<Partial<Prefs> | null>(PREFS2_KEY, null);
+  if (p?.from && p.to) return { from: p.from, to: p.to, recent: Array.isArray(p.recent) ? p.recent : [] };
+  // First version stored one US zone plus Vietnam.
+  const old = read<{ usZone?: string; reversed?: boolean } | null>(PREFS_KEY, null);
+  if (old?.usZone) {
+    const vn = 'Asia/Ho_Chi_Minh';
+    return old.reversed ? { from: vn, to: old.usZone, recent: [old.usZone] } : { from: old.usZone, to: vn, recent: [old.usZone] };
+  }
+  return defaults;
+}
+export const savePrefs = (p: Prefs) => write(PREFS2_KEY, p);

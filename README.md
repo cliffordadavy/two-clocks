@@ -1,10 +1,10 @@
 # Two Clocks
 
-A small installable web app (PWA) for working between the USA and Vietnam.
+A small installable web app (PWA) for working across time zones anywhere in the world.
 
-- Pick a US time zone, date and time; see the time and day in Vietnam (or swap to go the other way).
+- Pick any two places by typing a city or country, plus a date and time; see the time and day in the other place (or swap to go the other way).
 - Shows "next day", how many hours ahead, and a 24-hour bar so you can see if it lands in work hours.
-- On a computer, shows the same moment across every US zone.
+- On a computer, shows the same moment across the places you use most.
 - Save appointments with notes. Each one can go to Google Calendar, download as a calendar file (.ics) for Apple Calendar or Outlook, or be shared as a link. Whoever opens the link sees it in their own time zone, with the notes.
 - Installs on phone and computer and works offline.
 
