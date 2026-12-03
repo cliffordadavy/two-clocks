@@ -100,17 +100,22 @@ body[data-tab="shared"] #view-convert, body[data-tab="shared"] #view-appts { dis
 
 /* result */
 .result { margin: 12px 16px 0; border-radius: 22px; padding: 18px 18px 16px; background: linear-gradient(135deg, #1B2440 0%, #2C3A63 55%, #B9772A 140%); color: #fff; position: relative; overflow: hidden; min-height: 168px; }
-.result .label { color: #C9D2E6; padding-right: 60px; }
+.result .label { color: #D5DCEB; padding-right: 120px; }
 .big { font-size: 3.5rem; font-weight: 700; letter-spacing: -2px; line-height: 1; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .big small { font-size: 1.25rem; font-weight: 600; letter-spacing: 0; margin-left: 6px; opacity: .85; }
 .day { font-size: 1.3125rem; margin-top: 8px; }
 .badges { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 .badge { font-size: 0.75rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
 .badge.warm { background: var(--btn-warm); }
-.sun, .moon { position: absolute; right: 18px; top: 18px; width: 46px; height: 46px; border-radius: 50%; }
-.sun { background: radial-gradient(circle at 40% 40%, #FFE3A8, #F0B054); box-shadow: 0 0 30px rgba(240, 176, 84, .6); }
-.moon { background: #E8ECF6; box-shadow: 0 0 24px rgba(232, 236, 246, .35); overflow: hidden; }
-.moon::after { content: ""; position: absolute; width: 46px; height: 46px; border-radius: 50%; left: 14px; top: -8px; background: #2C3A63; }
+.dial { position: absolute; right: 10px; top: 10px; width: 116px; height: 116px; pointer-events: none; }
+.dial svg { position: absolute; inset: 0; overflow: visible; }
+.sunline { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 0.75rem; color: #E3E8F3; flex-wrap: wrap; row-gap: 8px; min-height: 26px; }
+.sunline > span { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.sunline > span > svg { width: 16px; height: 16px; flex: none; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sunline b { color: #fff; font-weight: 600; }
+.wx { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 2px; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .24); }
+.sunline .wx svg { width: 22px; height: 22px; flex: none; }
 
 /* 24h bars */
 .track { margin: 14px 16px 0; }
@@ -265,3 +270,110 @@ svg.mark::before, svg.mark::after { content: none; }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* the theme button shows its symbol at the same size as the swap button */
 #themeBtn svg { display: block; margin: auto; }
+
+
+/* ---------- glass sky look ----------
+   The sky behind everything shows the "To" place at the chosen time: real sunrise and sunset, live weather when there is a forecast.
+   Cards are frosted glass over it. Inputs stay nearly solid so text keeps strong contrast. */
+:root {
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .34));
+  --glass-line: rgba(255, 255, 255, .72);
+  --glass-hi: rgba(255, 255, 255, .95);
+  --glass-shadow: 0 12px 32px rgba(10, 20, 45, .22);
+  --solid: rgba(255, 255, 255, .93); --solid-line: rgba(20, 33, 61, .18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass: linear-gradient(160deg, rgba(22, 32, 58, .66), rgba(16, 23, 42, .5));
+    --glass-line: rgba(255, 255, 255, .2); --glass-hi: rgba(255, 255, 255, .22);
+    --glass-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+    --solid: rgba(24, 34, 58, .92); --solid-line: rgba(255, 255, 255, .16);
+  }
+}
+:root[data-theme="dark"] {
+  --glass: linear-gradient(160deg, rgba(22, 32, 58, .66), rgba(16, 23, 42, .5));
+  --glass-line: rgba(255, 255, 255, .2); --glass-hi: rgba(255, 255, 255, .22);
+  --glass-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+  --solid: rgba(24, 34, 58, .92); --solid-line: rgba(255, 255, 255, .16);
+}
+body { background: #1B2A5C; }
+#skybg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #1B2A5C; }
+.sky-layer { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
+.sky-layer.in { opacity: 1; }
+.sky-layer svg { display: block; }
+
+.card, .panel, .track, .install-note, .tabs, .iconbtn {
+  background: var(--glass); border: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
+}
+.card { border-radius: 26px; padding: 14px 14px 16px; }
+.panel { border-radius: 26px; }
+.track { border-radius: 22px; padding: 9px 12px 6px; margin-top: 10px; }
+.track .bar { height: 30px; margin-top: 5px; }
+.result { margin-top: 10px; }
+.result .badges { margin-top: 10px; }
+.sunline { margin-top: 10px; }
+.cta { margin-top: 12px; }
+.card .label, .track .tickrow, .track .trackname { color: var(--ink2); }
+.zone, .field { background: var(--solid); border: 1px solid var(--solid-line); box-shadow: 0 1px 2px rgba(20, 33, 61, .08); border-radius: 14px; }
+.chip { background: var(--solid); border-color: var(--solid-line); color: var(--ink); }
+.chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.date, .share-app, .notes { background: var(--solid); }
+
+/* header sits on the sky */
+.top .brand { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .3); }
+.top .brand .sub { color: rgba(255, 255, 255, .82); }
+.iconbtn { border-radius: 50%; width: 42px; height: 42px; color: var(--ink); }
+.top .chip { background: var(--glass); border-color: var(--glass-line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.top .chip.on { background: var(--btn); border-color: var(--btn); color: #fff; }
+
+/* the answer: dark glass, so the sky shows through on the right */
+.result {
+  background: linear-gradient(100deg, rgba(10, 18, 40, .66) 0%, rgba(10, 18, 40, .46) 55%, rgba(10, 18, 40, .18) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .26); border-radius: 26px; min-height: 0; padding: 16px 16px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 14px 34px rgba(5, 10, 25, .3);
+}
+.result .day, .result .big { text-shadow: 0 1px 12px rgba(5, 10, 25, .35); }
+.badge { background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .26); }
+.badge.warm { background: #B9772A; border-color: #B9772A; }
+
+/* the main action: a glossy pill */
+.cta {
+  height: 56px; border-radius: 28px; font-size: 1.0625rem;
+  background: linear-gradient(180deg, #2A8A72, #1F6F5C); border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 10px 24px rgba(31, 111, 92, .45);
+}
+
+/* floating glass tab bar */
+.tabs { left: 16px; right: 16px; bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: 30px; padding: 4px; max-width: 528px; margin: 0 auto; }
+body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+@media (min-width: 960px) { body { padding-bottom: 40px; } }
+.tabs button { color: var(--ink2); border-radius: 24px; padding: 6px 14px; }
+.tabs button.on { color: var(--ink); background: var(--solid); box-shadow: 0 1px 3px rgba(20, 33, 61, .12); }
+
+/* motion: slow drift, twinkle and rain, all CSS so nothing redraws each frame */
+.sk-drift { animation: sk-drift linear infinite; }
+@keyframes sk-drift { from { transform: translateX(var(--x0)); } to { transform: translateX(var(--x1)); } }
+.sk-star { animation: sk-twinkle ease-in-out infinite alternate; }
+@keyframes sk-twinkle { from { opacity: .25; } to { opacity: 1; } }
+.sk-rays { animation: sk-spin 240s linear infinite; }
+.sk-spin { animation: sk-spin 30s linear infinite; }
+@keyframes sk-spin { to { transform: rotate(360deg); } }
+.sk-fall { animation: sk-fall linear infinite; }
+@keyframes sk-fall { from { transform: translate(0, -60px); } to { transform: translate(var(--dx), var(--fy)); } }
+@media (prefers-reduced-motion: reduce) {
+  .sk-drift, .sk-star, .sk-rays, .sk-spin, .sk-fall { animation: none !important; }
+  .sk-fall { display: none; }
+}
+/* people who ask for less see-through get solid cards */
+@media (prefers-reduced-transparency: reduce) {
+  .card, .panel, .track, .install-note, .tabs, .iconbtn { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .result { background: linear-gradient(135deg, #1B2440 0%, #2C3A63 100%); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (min-width: 960px) {
+  .result { min-height: 200px; }
+  .track { margin-top: 14px; }
+  .gl { color: var(--ink2); }
+}

@@ -201,6 +201,8 @@ If something doesn't work for you, please open an issue.
 
 There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it.
 
+Sunrise and sunset are worked out on your device. The weather for the converted hour comes from [Open-Meteo](https://open-meteo.com), a free forecast service with no key: the app sends only the map position of the city and the date, never your appointments or anything about you. If the forecast can't be reached, the app simply shows no weather.
+
 ## Run it yourself
 
 ```
