@@ -1,4 +1,4 @@
-import { ZONE_LINKS, ZONE_ROWS } from './zoneData';
+import { ZONE_LINKS, ZONE_ROWS } from './zoneData.js';
 
 export interface Zone {
   id: string; // IANA name
@@ -45,10 +45,39 @@ function longName(id: string): string {
   } catch { return ''; }
 }
 
+// Big cities that share a time zone named after another city, so typing them still finds it.
+const MORE_CITIES: Record<string, string> = {
+  'Asia/Kolkata': 'Bangalore Bengaluru Mumbai Bombay Delhi New Delhi Chennai Hyderabad Pune Ahmedabad',
+  'America/Los_Angeles': 'San Francisco Seattle San Diego San Jose Portland Las Vegas',
+  'America/New_York': 'Boston Washington Atlanta Miami Philadelphia',
+  'America/Chicago': 'Dallas Houston Austin Minneapolis',
+  'America/Toronto': 'Montreal Ottawa',
+  'America/Sao_Paulo': 'Rio de Janeiro Brasilia',
+  'America/Phoenix': 'Scottsdale Tucson',
+  'Europe/London': 'Manchester Edinburgh',
+  'Europe/Berlin': 'Munich Frankfurt Hamburg',
+  'Europe/Paris': 'Lyon Marseille',
+  'Europe/Madrid': 'Barcelona',
+  'Europe/Rome': 'Milan',
+  'Europe/Zurich': 'Geneva',
+  'Europe/Istanbul': 'Ankara',
+  'Asia/Dubai': 'Abu Dhabi',
+  'Asia/Riyadh': 'Jeddah',
+  'Asia/Jerusalem': 'Tel Aviv',
+  'Asia/Karachi': 'Lahore Islamabad',
+  'Asia/Shanghai': 'Beijing Shenzhen Guangzhou',
+  'Asia/Tokyo': 'Osaka Kyoto',
+  'Asia/Seoul': 'Busan',
+  'Asia/Ho_Chi_Minh': 'Hanoi Saigon Da Nang',
+  'Africa/Lagos': 'Abuja',
+  'Africa/Johannesburg': 'Cape Town Pretoria',
+  'Australia/Sydney': 'Canberra',
+};
+
 const haystacks = new Map<string, string>();
 const haystack = (z: Zone) => {
   let h = haystacks.get(z.id);
-  if (!h) { h = fold(`${z.city} ${z.country} ${z.note} ${z.id} ${longName(z.id)}`); haystacks.set(z.id, h); }
+  if (!h) { h = fold(`${z.city} ${z.country} ${z.note} ${z.id} ${longName(z.id)} ${MORE_CITIES[z.id] ?? ''}`); haystacks.set(z.id, h); }
   return h;
 };
 
@@ -57,10 +86,13 @@ export function searchZones(query: string, limit = 40): Zone[] {
   const words = fold(query).split(/[\s,]+/).filter(Boolean);
   if (!words.length) return ALL_ZONES.slice(0, limit);
   const hits = ALL_ZONES.filter((z) => words.every((w) => haystack(z).includes(w)));
-  // Cities that start with the query come first, then countries, then zone names ("Pacific Time"), then the rest.
+  // An exact city or country name comes first ("India" before Indianapolis), then cities that start with the query,
+  // then big cities in that zone ("Bangalore"), then countries, then zone names ("Pacific Time"), then the rest.
   const q = words.join(' ');
   const rank = (z: Zone) =>
-    fold(z.city).startsWith(q) ? 0
+    fold(z.city) === q || fold(z.country) === q ? -1
+      : fold(z.city).startsWith(q) ? 0
+      : ` ${fold(MORE_CITIES[z.id] ?? '')}`.includes(` ${q}`) ? 0.5
       : fold(z.country).startsWith(q) ? 1
         : fold(`${z.note} ${longName(z.id)}`).includes(q) ? 2 : 3;
   return hits.sort((a, b) => rank(a) - rank(b)).slice(0, limit);

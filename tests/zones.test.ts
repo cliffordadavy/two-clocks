@@ -24,6 +24,15 @@ describe('world places', () => {
     expect(searchZones('zzzz')).toEqual([]);
   });
 
+  it('finds big cities that share a zone named after another city', () => {
+    expect(searchZones('bangalore')[0].id).toBe('Asia/Kolkata');
+    expect(searchZones('Bengaluru')[0].id).toBe('Asia/Kolkata');
+    expect(searchZones('mumbai')[0].id).toBe('Asia/Kolkata');
+    expect(searchZones('san francisco')[0].id).toBe('America/Los_Angeles');
+    expect(searchZones('india')[0].id).toBe('Asia/Kolkata');
+    expect(searchZones('indianapolis')[0].id).toBe('America/Indiana/Indianapolis');
+  });
+
   it('maps old names devices report to current ones', () => {
     expect(canonicalZone('Asia/Saigon')).toBe('Asia/Ho_Chi_Minh');
     expect(canonicalZone('Asia/Calcutta')).toBe('Asia/Kolkata');
