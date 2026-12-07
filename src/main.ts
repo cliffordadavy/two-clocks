@@ -16,6 +16,7 @@ import { fairRotation, timeLeftText, type Rotation } from './plan';
 import { markSvg, startMark } from './mark';
 import { THEME_NAME, getTheme, nextTheme, setTheme, watchTheme } from './theme';
 import { teamMessage } from './team';
+import { isMailWay, mailText, mailUrl, orderedOptions, type MailWay } from './mail';
 import { openFloat } from './float';
 import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
 import { sunDay, daylight, type SunDay } from './sky';
@@ -566,11 +567,43 @@ function runCountdown(m: Meeting) {
 /** The same meeting already in your own appointments (a saved copy has its own id). */
 const inMine = (m: Meeting) => meetings.some((x) => x.id === m.id || (x.start === m.start && x.title === m.title && canonicalZone(x.zone) === canonicalZone(m.zone)));
 
-/** A ready email in the person's own mail app: the times in each place, the notes and the link. */
-function mailHref(m: Meeting, link: string): string {
+/** The email for a meeting: the times in each place, the notes and the link. */
+function mailParts(m: Meeting, link: string) {
   const zones = [canonicalZone(m.zone), hereZone(), toZone()].filter((z, i, a) => a.indexOf(z) === i);
   const body = teamMessage(m, zones, link, 'plain') + (m.notes ? `\n\nNotes:\n${m.notes}` : '');
-  return `mailto:?subject=${encodeURIComponent(m.title)}&body=${encodeURIComponent(body)}`;
+  return { subject: m.title, body };
+}
+
+const MAIL_KEY = 'two-clocks.mail.v1';
+const lastMail = (): MailWay | null => { try { const v = localStorage.getItem(MAIL_KEY); return isMailWay(v) ? v : null; } catch { return null; } };
+const saveMail = (way: MailWay) => { try { localStorage.setItem(MAIL_KEY, way); } catch { /* storage blocked */ } };
+const MAIL_ICON: Record<MailWay, [string, string]> = { app: ['m', '@'], gmail: ['g', 'G'], outlook: ['j', 'O'], office: ['j', 'O'], yahoo: ['e', 'Y'], copy: ['a', '⧉'] };
+
+/** Pick how to send the email. The last pick on this device comes first. */
+function openMail(m: Meeting, kind: 'mine' | 'shared') {
+  const link = shareUrl(m, location.origin);
+  const { subject, body } = mailParts(m, link);
+  const last = lastMail();
+  showSheet(`
+    <div class="label">Email it</div>
+    <p class="sheet-lead">Choose where to write it. The times in each place, the notes and the link are filled in, and you pick who it goes to.</p>
+    <div id="mOpts">${orderedOptions(last).map((o) => {
+      const [cls, mark] = MAIL_ICON[o.way];
+      const tag = o.way === last ? ' <span class="mail-last">Last used</span>' : '';
+      const inner = `<i class="${cls}">${mark}</i><div>${esc(o.name)}${tag}<small>${esc(o.hint)}</small></div>`;
+      if (o.way === 'copy') return `<button class="opt" data-way="copy">${inner}</button>`;
+      const web = o.way !== 'app';
+      return `<a class="opt" data-way="${o.way}" href="${esc(mailUrl(o.way, subject, body))}"${web ? ' target="_blank" rel="noopener"' : ''}>${inner}</a>`;
+    }).join('')}</div>
+    <button class="btn ghost back" id="mBack">Back</button>`);
+  $('mOpts').querySelectorAll<HTMLElement>('[data-way]').forEach((el) => el.addEventListener('click', async () => {
+    const way = el.dataset.way as MailWay;
+    saveMail(way);
+    if (way !== 'copy') return;
+    const text = mailText(subject, body);
+    try { await navigator.clipboard.writeText(text); toast('Email copied. Paste it into any mail app'); } catch { prompt('Copy this', text); }
+  }));
+  $('mBack').onclick = () => openActions(m, kind);
 }
 
 function openActions(m: Meeting, kind: 'mine' | 'shared') {
@@ -584,7 +617,7 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
     <a class="opt" href="${esc(googleCalendarUrl(m, link))}" target="_blank" rel="noopener"><i class="g">G</i><div>Add to Google Calendar<small>Opens Google with everything filled in</small></div></a>
     <button class="opt" id="aIcs"><i class="a">↓</i><div>Download calendar file (.ics)<small>Apple Calendar, Outlook and others</small></div></button>
     <button class="opt" id="aShare"><i class="j">↗</i><div>Share link<small>Each person sees it in their own time zone${m.kind === 'deadline' ? ', with a countdown' : ''}</small></div></button>
-    <a class="opt" id="aMail" href="${esc(mailHref(m, link))}"><i class="m">@</i><div>Email it<small>Opens your mail app with the times and the link filled in</small></div></a>
+    <button class="opt" id="aMail"><i class="m">@</i><div>Email it<small>Your mail app, Gmail, Outlook or Yahoo, with everything filled in</small></div></button>
     <button class="opt" id="aTeam"><i class="t">#</i><div>Share to Slack or Teams<small>Copies a message with the time in each of your team's places</small></div></button>
     <button class="opt" id="aEmbed"><i class="e">⧉</i><div>Put it on a website or Notion<small>Shows each visitor their own time</small></div></button>
     <div class="row small-actions">
@@ -596,6 +629,7 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
   $('aShare').onclick = () => shareMeeting(m, link);
   $('aEmbed').onclick = () => openEmbed(m, kind);
   $('aTeam').onclick = () => openTeam(m, kind);
+  $('aMail').onclick = () => openMail(m, kind);
   runCountdown(m);
   $('aDel').onclick = () => {
     if (kind === 'mine') { meetings = meetings.filter((x) => x.id !== m.id); saveMeetings(meetings); renderAppts(); }

@@ -498,3 +498,6 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .opt i.m { background: var(--amber-soft); color: var(--amber); }
 #pText { font: 0.8125rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; }
 a.guide-card { text-decoration: none; color: inherit; }
+
+/* email chooser: the last pick on this device is marked */
+.mail-last { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; color: var(--jade); background: var(--jade-soft); vertical-align: 1px; }

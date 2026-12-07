@@ -49,7 +49,7 @@ It's free, it needs no account, and anyone can use it.
 - **Adds meetings to your calendar.** One tap adds it to Google Calendar, or downloads a calendar file for Apple Calendar or Outlook.
 - **Shares meetings with a link.** Whoever opens the link sees the meeting in their own time zone, notes included, and can add it to their own calendar.
 - **Brings in meetings people send you.** Open a Two Clocks link, paste it (or a whole message with the link in it), or share it to the installed app on Android. The meeting shows in your own time, and one tap adds it to your appointments.
-- **Emails a meeting.** "Email it" opens your own mail app with the time in each place, the notes and the link filled in. You pick who it goes to and press Send.
+- **Emails a meeting.** "Email it" lets you choose where to write it: your device's mail app, Gmail, Outlook.com, Outlook for work or school, Yahoo Mail, or a copy to paste anywhere. The time in each place, the notes and the link are filled in, you pick who it goes to, and your last choice comes first next time.
 - **Shares to Slack or Teams.** Copy a ready message that lists the time in each of your team's places, with the link, and paste it into a channel. Two Clocks remembers your team's places.
 - **Deadlines with a countdown.** Save a deadline instead of a meeting, and everyone who opens its link sees it in their own time with the time left.
 - **Repeating meetings planned fairly.** For a weekly meeting across far-apart places, Two Clocks plans the weeks so nobody meets at night or on their weekend where that can be avoided, and spreads the early and late calls so they don't always land on the same people.
@@ -264,7 +264,7 @@ If something doesn't work for you, please open an issue.
 
 ## Privacy
 
-There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it. "Email it" opens your own mail app, so Two Clocks never sees who you write to.
+There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it. "Email it" hands the email to the mail service you choose, so Two Clocks never sees who you write to.
 
 Sunrise and sunset are worked out on your device. The weather for the converted hour comes from [Open-Meteo](https://open-meteo.com), a free forecast service with no key: the app sends only the map position of the city and the date, never your appointments or anything about you. If the forecast can't be reached, the app simply shows no weather.
 
