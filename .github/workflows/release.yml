@@ -1,6 +1,7 @@
 # Makes a GitHub release for each new version.
 # When package.json on main has a version with no tag yet (for example 1.2.0 and no v1.2.0),
 # this creates the tag v<version> and a release whose notes are that version's section of CHANGELOG.md.
+# It also makes releases for the earlier versions listed in .github/past-releases.txt, at the commit where each landed.
 name: Release
 
 on:
@@ -65,3 +66,27 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Two Clocks $VERSION" --notes-file notes.md
+
+      - name: Make releases for earlier versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -v '^#' .github/past-releases.txt | while read -r version sha; do
+            [ -n "$version" ] || continue
+            tag="v$version"
+            if gh release view "$tag" >/dev/null 2>&1 </dev/null; then
+              echo "$tag is already released."
+              continue
+            fi
+            date=$(grep -m1 "^## $version (" CHANGELOG.md | sed -E 's/.*\((.*)\).*/\1/')
+            { echo "Released $date."; awk -v v="$version" '
+              index($0, "## " v " ") == 1 { on = 1; next }
+              on && /^## / { exit }
+              on { print }
+            ' CHANGELOG.md; } > notes.md
+            if ! grep -q '^- ' notes.md; then
+              echo "CHANGELOG.md has no section for $version." >&2
+              exit 1
+            fi
+            gh release create "$tag" --target "$sha" --title "Two Clocks $version" --notes-file notes.md --latest=false </dev/null
+          done

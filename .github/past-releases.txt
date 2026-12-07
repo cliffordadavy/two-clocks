@@ -1,0 +1,6 @@
+# Versions that came out before the release workflow existed, and the commit on main where each one landed.
+# The release workflow makes a tag and a GitHub release for any line here that has none yet.
+# version  commit
+1.0.0 6e62a7fde78eb9f7f1fd7be7f2bf91bae29c868f
+1.1.0 b2337aa62a34af2e6d6451f7fc13a4a3030e5d55
+1.2.0 392cd177f7258dd46de7b2e906ca0f37fb2cea1d
