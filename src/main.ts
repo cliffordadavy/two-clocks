@@ -29,15 +29,20 @@ const prefs = loadPrefs({
   to: viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: [],
 });
+// Where you are right now: the place you set, or your device's own time zone.
+const startHere = prefs.here ? canonicalZone(prefs.here) : viewerZone;
 // The app opens from where you are, at the current time, compared with your last other place.
 const savedTo = canonicalZone(prefs.to), savedFrom = canonicalZone(prefs.from);
 const state = {
-  from: viewerZone,
-  to: savedTo !== viewerZone ? savedTo : savedFrom !== viewerZone ? savedFrom : viewerZone === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
+  here: startHere,
+  /** true when the person picked where they are; false while it follows the device. */
+  hereSet: !!prefs.here,
+  from: startHere,
+  to: savedTo !== startHere ? savedTo : savedFrom !== startHere ? savedFrom : startHere === DEFAULT_FROM ? 'Europe/London' : DEFAULT_FROM,
   recent: prefs.recent.map(canonicalZone),
   /** true while the time follows the clock; changing the date or time turns it off, the Now button turns it back on. */
   live: true,
-  ...nowIn(viewerZone),
+  ...nowIn(startHere),
 };
 let meetings = loadMeetings();
 let shared = loadShared();
@@ -50,6 +55,8 @@ function nowIn(zone: string) {
 }
 
 const fromZone = () => state.from;
+/** Where the person is right now: appointments and previews are shown in this place's time. */
+const hereZone = () => state.here;
 const toZone = () => state.to;
 const cityOf = (id: string) => zoneById(id).city;
 
@@ -61,7 +68,7 @@ const fmtTime = (d: DateTime) => d.toFormat('h:mm a');
 const zoneAbbr = (d: DateTime) => d.toFormat('ZZZZ');
 
 function savePlaces() {
-  savePrefs({ from: state.from, to: state.to, recent: state.recent });
+  savePrefs({ from: state.from, to: state.to, recent: state.recent, ...(state.hereSet ? { here: state.here } : {}) });
 }
 
 function remember(id: string) {
@@ -98,7 +105,7 @@ function bindPicker(key: string, onPick: (id: string) => void) {
   const show = (q: string) => {
     items = q.trim()
       ? searchZones(q, 30)
-      : [...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, 12).map(zoneById);
+      : [state.here, ...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, 12).map(zoneById);
     active = Math.min(active, Math.max(items.length - 1, 0));
     list.innerHTML = (q.trim() ? '' : `<p class="zp-hint">Type any city or country</p>`)
       + (items.map((z, i) => optionHtml(z, i === active)).join('') || `<p class="zp-hint">No place matches “${esc(q)}”</p>`);
@@ -154,16 +161,36 @@ function chips(): string {
   </div>`;
 }
 
+const PIN = '<svg class="here-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>';
+
+/** The line at the top of the converter that says where you are right now, and lets you change it. */
+function hereLine(): string {
+  const z = zoneById(state.here);
+  return `<div class="here">
+    ${PIN}<span class="here-k">You're in</span>
+    <button type="button" class="here-place" id="hereBtn" aria-label="Where you are right now: ${esc(zoneLabel(z))}. Change it">${esc(z.city)}<span aria-hidden="true">▾</span></button>
+    <span class="here-src">${state.hereSet ? 'set by you' : 'from your device'}</span>
+  </div>`;
+}
+
 function renderInput() {
+  const atHere = (id: string) => id === state.here;
+  // The labels say plainly which box is where you are and which is the other place.
+  const fromShown = atHere(state.from) ? `01 · ${PIN}Where you are` : '01 · From';
+  const toShown = atHere(state.to) ? `02 · ${PIN}Where you are` : atHere(state.from) ? '02 · Other place' : '02 · To';
+  const fromName = atHere(state.from) ? 'Where you are' : 'From';
+  const toName = atHere(state.to) ? 'Where you are' : atHere(state.from) ? 'Other place' : 'To';
   $('inputCard').innerHTML = `
-    ${picker('from', state.from, 'From', '01 · From', '<span class="off" id="off-from"></span>')}
+    ${hereLine()}
+    ${picker('from', state.from, fromName, fromShown, '<span class="off" id="off-from"></span>')}
     ${chips()}
-    <div class="to-label">${picker('to', state.to, 'To', '02 · To', '<span class="off" id="off-to"></span>')}</div>
+    <div class="to-label">${picker('to', state.to, toName, toShown, '<span class="off" id="off-to"></span>')}</div>
     <div class="row">
       <label class="field"><span>Date</span><input type="date" id="dateIn" value="${state.date}" required></label>
       <label class="field"><span>Time</span><input type="time" id="timeIn" value="${state.time}" required></label>
       <button type="button" class="nowbtn" id="nowBtn" aria-pressed="${state.live}" title="Use the current time">Now</button>
     </div>`;
+  $('hereBtn').onclick = openHere;
   bindPicker('from', (id) => setPlaces(id, state.to));
   bindPicker('to', (id) => setPlaces(state.from, id));
   $('inputCard').querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => (b.onclick = () => { remember(b.dataset.zone!); setPlaces(b.dataset.zone!, state.to); }));
@@ -199,6 +226,35 @@ function setPlaces(from: string, to: string) {
   savePlaces();
   renderInput();
   renderOutput();
+}
+
+/** Set where you are right now. The converter keeps starting from where you are. */
+function setHere(id: string, chosen: boolean) {
+  const old = state.here;
+  state.here = id;
+  state.hereSet = chosen;
+  let from = state.from, to = state.to;
+  if (from === old) from = id;
+  if (to === id && from === id) to = old !== id ? old : to;
+  savePlaces();
+  setPlaces(from, to);
+  renderAppts();
+  renderShared();
+}
+
+function openHere() {
+  const device = zoneById(viewerZone);
+  showSheet(`
+    <div class="label">Where are you right now?</div>
+    <p class="sheet-lead">Two Clocks starts from this place, and shows your appointments and the links people send you in its time. At first it uses your device's time zone, so change it if that's wrong or you're travelling.</p>
+    <div class="field wide picker-field">${picker('here', state.here, 'Where you are right now')}</div>
+    ${state.here !== viewerZone || state.hereSet ? `<button class="opt" id="hereDevice"><i class="j">${PIN}</i><div>Use my device's place<small>${esc(zoneLabel(device))}</small></div></button>` : ''}
+    <button class="btn ghost back" id="hereDone">Done</button>`);
+  bindPicker('here', (id) => { setHere(id, true); sheet.close(); toast(`Got it: you're in ${cityOf(id)}`); });
+  document.getElementById('hereDevice')?.addEventListener('click', () => { setHere(viewerZone, false); sheet.close(); toast(`Using your device: ${device.city}`); });
+  $('hereDone').onclick = () => sheet.close();
+  // The panel puts the cursor in the box as it opens; refocus so the list of places shows and typing replaces the old one.
+  setTimeout(() => { const i = $<HTMLInputElement>('zp-here'); i.blur(); i.focus(); }, 50);
 }
 
 function swap() {
@@ -281,13 +337,13 @@ function renderOutput() {
   const dayWords = c.dayShift === 0 ? 'the same day' : c.dayShift === 1 ? 'the next day' : c.dayShift === -1 ? 'the day before' : `${Math.abs(c.dayShift)} days ${c.dayShift > 0 ? 'later' : 'earlier'}`;
   result.innerHTML = `
     <div class="dial" id="dial">${dialSvg(sun, minute, null, c.to.toMillis())}</div>
-    <div class="label">${state.live ? 'Right now in' : 'In'} ${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
+    <div class="label">${state.live ? 'Right now ' : ''}${toZone() === hereZone() ? (state.live ? 'where you are, ' : 'Where you are, ') : (state.live ? 'in ' : 'In ')}${esc(target.city)}${target.country && target.country !== target.city ? ` · ${esc(target.country)}` : ''}</div>
     <div class="big">${hm}<small>${ap.toLowerCase()}</small></div>
     <div class="day">${c.to.toFormat('cccc, LLLL d')}</div>
     ${state.live
       ? `<div class="pair">${[[cityOf(fromZone()), c.from], [target.city, c.to]].map(([name, t]) =>
-          `<div><span>${esc(name as string)}</span><b>${fmtTime(t as DateTime)}</b><em>${(t as DateTime).toFormat('ccc d LLL')}</em></div>`).join('')}</div>`
-      : `<p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>`}
+          `<div><span>${t === c.from ? (fromZone() === hereZone() ? 'You · ' : '') : (toZone() === hereZone() ? 'You · ' : '')}${esc(name as string)}</span><b>${fmtTime(t as DateTime)}</b><em>${(t as DateTime).toFormat('ccc d LLL')}</em></div>`).join('')}</div>`
+      : `<p class="lede">When it's ${fmtTime(c.from)} in ${esc(cityOf(fromZone()))}${fromZone() === hereZone() ? ', where you are' : ''}, it's <b>${fmtTime(c.to)}</b> in ${esc(target.city)}, ${dayWords}.</p>`}
     <div class="badges">
       <span class="badge ${c.dayShift !== 0 ? 'warm' : ''}">${shiftText(c.dayShift)}</span>
       <span class="badge">${aheadText(c.hoursAhead)}</span>
@@ -320,7 +376,7 @@ function renderOutput() {
   const rows = places.map((id) => {
     const b = dayBar(c.from, toZone(), id);
     const t = c.from.setZone(id);
-    return `<div class="gl"><span>${esc(cityOf(id))} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, id === toZone() ? 'home' : '', `${t.toFormat('cccc')} ${fmtTime(t)} in ${cityOf(id)}`)}</div>`;
+    return `<div class="gl"><span>${esc(cityOf(id))}${id === hereZone() ? ' (you)' : ''} · ${t.toFormat('ccc')} <b>${fmtTime(t)}</b></span>${barHtml(b.kinds, b.marker, id === toZone() ? 'home' : '', `${t.toFormat('cccc')} ${fmtTime(t)} in ${cityOf(id)}`)}</div>`;
   }).join('');
   $('view-zones').innerHTML = `
     <div class="ph"><h3>The same moment in your places</h3><span class="label">${c.from.toFormat('ccc LLL d · h:mm a')} ${esc(cityOf(fromZone()))}</span></div>
@@ -333,14 +389,14 @@ function renderOutput() {
 // ---------- appointments ----------
 function apptRow(m: Meeting, kind: 'mine' | 'shared'): string {
   // Shown in this device's own time, with the meeting's place beside it when different.
-  const me = DateTime.fromISO(m.start).setZone(viewerZone);
+  const me = DateTime.fromISO(m.start).setZone(hereZone());
   const src = DateTime.fromISO(m.start).setZone(m.zone);
-  const srcText = canonicalZone(m.zone) === viewerZone ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(cityOf(m.zone))}`;
+  const srcText = canonicalZone(m.zone) === hereZone() ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(cityOf(m.zone))}`;
   const deadline = m.kind === 'deadline';
   const past = (deadline ? DateTime.fromISO(m.start) : endOf(m)) < DateTime.now();
   return `<button class="appt ${past ? 'past' : ''}" data-open="${esc(m.id)}" data-kind="${kind}">
     <div class="date"><span>${me.toFormat('ccc').toUpperCase()}</span><b>${me.day}</b><span>${me.toFormat('LLL').toUpperCase()}</span></div>
-    <div class="appt-body"><h4>${deadline ? '<span class="due">Due</span>' : ''}${esc(m.title)}</h4><p><b>${fmtTime(me)} ${esc(cityOf(viewerZone))}</b>${srcText}</p>
+    <div class="appt-body"><h4>${deadline ? '<span class="due">Due</span>' : ''}${esc(m.title)}</h4><p><b>${fmtTime(me)} ${esc(cityOf(hereZone()))}</b>${srcText}</p>
     ${deadline && !past ? `<p class="left-line">${timeLeftText(DateTime.fromISO(m.start))}</p>` : ''}
     ${m.notes ? `<p class="note-line">${esc(m.notes)}</p>` : ''}</div></button>`;
 }
@@ -348,7 +404,7 @@ function apptRow(m: Meeting, kind: 'mine' | 'shared'): string {
 function renderAppts() {
   const list = meetings.length
     ? meetings.map((m) => apptRow(m, 'mine')).join('')
-    : `<p class="empty">No appointments yet. Convert a time, then tap “Make it an appointment”.</p>`;
+    : `<p class="empty">No appointments yet. Convert a time, then tap “Make it an appointment”. Got a link from someone? Open it, or paste it under Shared.</p>`;
   $('view-appts').innerHTML = `
     <div class="ph"><h3>Your appointments</h3><div class="ph-actions"><button class="chip" id="rotBtn">↻ Repeating</button><button class="chip" id="newApptBtn2">＋ New</button></div></div>
     <div class="dappts">${list}</div>`;
@@ -360,9 +416,9 @@ function renderAppts() {
 function renderShared() {
   const list = shared.length
     ? `<div class="dappts">${shared.map((m) => apptRow(m, 'shared')).join('')}</div>`
-    : `<p class="empty">When someone sends you a Two Clocks link, the meeting shows up here in your own time.</p>`;
+    : `<p class="empty">When someone sends you a Two Clocks link, open it or paste it here. The meeting shows up in your own time, ready to add to your appointments.</p>`;
   $('view-shared').innerHTML = `
-    <div class="ph"><h3>Shared with you</h3></div>
+    <div class="ph"><h3>Shared with you</h3><div class="ph-actions"><button class="chip" id="pasteBtn">＋ Paste a link</button></div></div>
     ${list}
     <div class="share-app">
       <div><h4>Share Two Clocks</h4><p>Send the app to anyone. It's free and needs no account.</p></div>
@@ -371,7 +427,12 @@ function renderShared() {
     <div class="share-app" id="installCard">
       <div><h4>Put it on your phone or computer</h4><p id="installHint">${installHint()}</p></div>
       <button class="chip" id="installBtn2" ${deferredInstall ? '' : 'hidden'}>Install</button>
-    </div>`;
+    </div>
+    <a class="share-app guide-card" href="/guide">
+      <div><h4>How to use Two Clocks</h4><p>Every feature, step by step, with pictures.</p></div>
+      <span class="chip">Open the guide</span>
+    </a>`;
+  $('pasteBtn').onclick = openPaste;
   $('shareAppBtn2').onclick = shareApp;
   $('installBtn2').onclick = install;
   if (isStandalone()) $('installCard').hidden = true;
@@ -445,8 +506,8 @@ function openForm(existing?: Meeting, asDeadline = existing?.kind === 'deadline'
     const z = pickedZone('f');
     const m = localMoment($<HTMLInputElement>('fDate').value, $<HTMLInputElement>('fTime').value, z);
     // Show the time where you are; if that is the same place, show it in your "To" place.
-    const other = z !== viewerZone ? viewerZone : z !== toZone() ? toZone() : '';
-    const lead = other === viewerZone ? `Your time (${cityOf(other)})` : `In ${cityOf(other)}`;
+    const other = z !== hereZone() ? hereZone() : z !== toZone() ? toZone() : '';
+    const lead = other === hereZone() ? `Your time (${cityOf(other)})` : `In ${cityOf(other)}`;
     $('fPreview').textContent = m.isValid && other ? `${lead}: ${m.setZone(other).toFormat('cccc, LLL d · h:mm a')}` : '';
   };
   ['fDate', 'fTime'].forEach((id) => $(id).addEventListener('input', preview));
@@ -475,12 +536,13 @@ function openForm(existing?: Meeting, asDeadline = existing?.kind === 'deadline'
   setTimeout(() => $('fTitle').focus(), 50);
 }
 
-function timeLines(m: Meeting): string {
+function timeLines(m: Meeting, other?: string): string {
   const start = DateTime.fromISO(m.start);
-  const zones = [viewerZone, canonicalZone(m.zone)].filter((z, i, a) => a.indexOf(z) === i);
+  // Your time first, then the meeting's place, then (for your own) the other place on the converter.
+  const zones = [hereZone(), canonicalZone(m.zone), ...(other ? [other] : [])].filter((z, i, a) => a.indexOf(z) === i);
   return zones.map((z, i) => {
     const t = start.setZone(z);
-    const name = z === viewerZone ? `your time (${cityOf(z)})` : zoneLabel(zoneById(z));
+    const name = z === hereZone() ? `your time (${cityOf(z)})` : zoneLabel(zoneById(z));
     return i === 0
       ? `<div class="when">${t.toFormat('ccc, LLL d · h:mm a')} <span>${esc(name)}</span></div>`
       : `<div class="when2">${t.toFormat('ccc, LLL d · h:mm a')} ${esc(name)} <span class="abbr">${zoneAbbr(t)}</span></div>`;
@@ -501,21 +563,34 @@ function runCountdown(m: Meeting) {
   }, 15_000);
 }
 
+/** The same meeting already in your own appointments (a saved copy has its own id). */
+const inMine = (m: Meeting) => meetings.some((x) => x.id === m.id || (x.start === m.start && x.title === m.title && canonicalZone(x.zone) === canonicalZone(m.zone)));
+
+/** A ready email in the person's own mail app: the times in each place, the notes and the link. */
+function mailHref(m: Meeting, link: string): string {
+  const zones = [canonicalZone(m.zone), hereZone(), toZone()].filter((z, i, a) => a.indexOf(z) === i);
+  const body = teamMessage(m, zones, link, 'plain') + (m.notes ? `\n\nNotes:\n${m.notes}` : '');
+  return `mailto:?subject=${encodeURIComponent(m.title)}&body=${encodeURIComponent(body)}`;
+}
+
 function openActions(m: Meeting, kind: 'mine' | 'shared') {
   const link = shareUrl(m, location.origin);
+  const saved = kind === 'shared' && inMine(m);
   showSheet(`
     <div class="label">${m.kind === 'deadline' ? 'Deadline · ' : ''}${esc(m.title)}</div>
-    ${timeLines(m)}
+    ${timeLines(m, kind === 'mine' ? toZone() : undefined)}
     ${m.notes ? `<div class="notes">${esc(m.notes)}</div>` : ''}
+    ${kind === 'shared' ? `<button class="btn add-mine" id="aSave" ${saved ? 'disabled' : ''}>${saved ? '✓ In your appointments' : '＋ Add to my appointments'}</button>` : ''}
     <a class="opt" href="${esc(googleCalendarUrl(m, link))}" target="_blank" rel="noopener"><i class="g">G</i><div>Add to Google Calendar<small>Opens Google with everything filled in</small></div></a>
     <button class="opt" id="aIcs"><i class="a">↓</i><div>Download calendar file (.ics)<small>Apple Calendar, Outlook and others</small></div></button>
     <button class="opt" id="aShare"><i class="j">↗</i><div>Share link<small>Each person sees it in their own time zone${m.kind === 'deadline' ? ', with a countdown' : ''}</small></div></button>
+    <a class="opt" id="aMail" href="${esc(mailHref(m, link))}"><i class="m">@</i><div>Email it<small>Opens your mail app with the times and the link filled in</small></div></a>
     <button class="opt" id="aTeam"><i class="t">#</i><div>Share to Slack or Teams<small>Copies a message with the time in each of your team's places</small></div></button>
     <button class="opt" id="aEmbed"><i class="e">⧉</i><div>Put it on a website or Notion<small>Shows each visitor their own time</small></div></button>
     <div class="row small-actions">
       ${kind === 'mine'
         ? `<button class="btn ghost" id="aEdit">Edit</button><button class="btn ghost danger" id="aDel">Delete</button>`
-        : `<button class="btn" id="aSave">Save to my appointments</button><button class="btn ghost danger" id="aDel">Remove</button>`}
+        : `<button class="btn ghost danger" id="aDel">Remove from Shared</button>`}
     </div>`);
   $('aIcs').onclick = () => downloadIcs(m, link);
   $('aShare').onclick = () => shareMeeting(m, link);
@@ -530,11 +605,15 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
   };
   if (kind === 'mine') $('aEdit').onclick = () => openForm(m);
   else $('aSave').onclick = () => {
+    if (inMine(m)) return;
     const copy = { ...m, id: crypto.randomUUID() };
     meetings = [...meetings, copy].sort((a, b) => a.start.localeCompare(b.start));
     saveMeetings(meetings);
     renderAppts();
-    toast('Saved to your appointments');
+    const b = $<HTMLButtonElement>('aSave');
+    b.disabled = true;
+    b.textContent = '✓ In your appointments';
+    toast('Added to your appointments');
   };
 }
 
@@ -815,10 +894,8 @@ function go(tab: string) {
   window.scrollTo({ top: 0 });
 }
 
-function openFromLink() {
-  const m = parseShared(location.hash);
-  if (!m) return;
-  history.replaceState(null, '', location.pathname);
+/** Put a meeting someone sent into Shared, and open it in your own time. */
+function importShared(m: Meeting) {
   if (!shared.some((x) => x.id === m.id)) {
     shared = [...shared, m].sort((a, b) => a.start.localeCompare(b.start));
     saveShared(shared);
@@ -826,6 +903,50 @@ function openFromLink() {
   renderShared();
   go('shared');
   openActions(m, 'shared');
+}
+
+function openFromLink() {
+  const m = parseShared(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);
+  importShared(m);
+}
+
+/** A link shared to the installed app from another app's Share menu (Android and computers). */
+function openFromShareTarget() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('url') && !q.has('text') && !q.has('title')) return;
+  const all = ['url', 'text', 'title'].map((k) => q.get(k) ?? '').join(' ');
+  history.replaceState(null, '', location.pathname + location.hash);
+  const m = parseShared(all);
+  if (m) importShared(m);
+  else toast("That isn't a Two Clocks meeting link");
+}
+
+/** Paste a link from a chat or email; it shows up in your time, ready to add to your appointments. */
+function openPaste() {
+  showSheet(`
+    <div class="label">Add a meeting from a link</div>
+    <p class="sheet-lead">Got a Two Clocks link in a chat, text or email? Paste it here. You'll see the meeting in your own time, and can add it to your appointments or your calendar in one tap.</p>
+    <label class="field wide"><span>Link or message</span><textarea id="pText" rows="3" placeholder="${esc(location.origin)}/#m=…"></textarea></label>
+    <div class="row">
+      <button class="btn ghost" id="pClip">Paste</button>
+      <button class="btn" id="pGo">Show it</button>
+    </div>`);
+  const tryText = (text: string) => {
+    const m = parseShared(text);
+    if (m) importShared(m);
+    else toast("That isn't a Two Clocks meeting link");
+  };
+  $('pGo').onclick = () => tryText($<HTMLTextAreaElement>('pText').value);
+  $('pClip').onclick = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      $<HTMLTextAreaElement>('pText').value = text;
+      tryText(text);
+    } catch { toast('Paste the link into the box'); $('pText').focus(); }
+  };
+  setTimeout(() => $('pText').focus(), 50);
 }
 
 // ---------- start ----------
@@ -867,6 +988,7 @@ renderShared();
 showInstallNote();
 go('convert');
 openFromLink();
+openFromShareTarget();
 window.addEventListener('hashchange', openFromLink);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

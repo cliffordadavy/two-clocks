@@ -480,3 +480,21 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .pair span { font-family: var(--mono, monospace); font-size: 0.625rem; letter-spacing: .1em; text-transform: uppercase; color: #DCE2EF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pair b { font-family: var(--display, serif); font-weight: 400; font-size: 1.75rem; line-height: 1.05; font-variant-numeric: tabular-nums; color: #fff; }
 .pair em { font-style: normal; font-size: 0.75rem; color: #DCE2EF; }
+
+/* Where you are right now: a line at the top of the converter, and a pin on the box that holds your place */
+.here-pin { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; vertical-align: -2px; }
+.label .here-pin { width: 11px; height: 11px; margin-right: 3px; color: var(--jade); }
+.here { display: flex; align-items: center; gap: 6px; margin: 0 2px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font-size: 0.8125rem; color: var(--ink2); min-width: 0; }
+.here .here-pin { color: var(--jade); width: 15px; height: 15px; }
+.here-k { font-family: var(--mono); font-size: 0.625rem; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.here-place { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ink); padding: 3px 10px; border-radius: 999px; background: var(--solid); border: 1px solid var(--solid-line); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here-place span { font-size: 0.6875rem; color: var(--muted); }
+.here-src { margin-left: auto; font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+.iconbtn, a.chip { text-decoration: none; }
+
+/* a meeting someone sent: one big button to add it */
+.add-mine { width: 100%; flex: none; margin-top: 12px; }
+.add-mine:disabled { background: var(--jade-soft); color: var(--jade); cursor: default; }
+.opt i.m { background: var(--amber-soft); color: var(--amber); }
+#pText { font: 0.8125rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; }
+a.guide-card { text-decoration: none; color: inherit; }

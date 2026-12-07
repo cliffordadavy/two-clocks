@@ -1,0 +1,51 @@
+/* The guide page: glass panels over the sky, the same lettering as the app. */
+body.gd-body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.gd-body a.brand { color: #fff; text-decoration: none; }
+.gd-body .top .chip { text-decoration: none; }
+.gd { max-width: 1080px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.gd .panel { margin: 0; padding: 22px 20px; }
+.gd h1 { font-family: var(--display); font-weight: 400; font-size: 2.75rem; line-height: 1; letter-spacing: -.01em; margin-top: 8px; }
+.gd h2 { font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1.05; letter-spacing: -.01em; margin: 4px 0 10px; }
+.gd .gd-h3 { font-family: var(--mono); font-size: 0.6875rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+.gd p, .gd li { font-size: 1rem; line-height: 1.6; color: var(--ink2); }
+.gd p + p { margin-top: 10px; }
+.gd b { color: var(--ink); font-weight: 600; }
+.gd a:not(.chip) { color: var(--jade); font-weight: 600; }
+.gd-lede { font-size: 1.0625rem !important; margin-top: 10px; max-width: 46em; }
+
+/* numbered lists: steps in green, callouts in amber to match the marks on the pictures */
+.gd ol { list-style: none; counter-reset: n; display: flex; flex-direction: column; gap: 10px; margin: 10px 0 12px; }
+.gd ol[start="5"] { counter-reset: n 4; }
+.gd ol li { counter-increment: n; position: relative; padding-left: 38px; }
+.gd ol li::before { content: counter(n); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 0.8125rem/1 var(--mono); color: #fff; background: var(--btn); }
+.gd ol.gd-callouts li::before { background: #C2410C; box-shadow: 0 0 0 2px #fff; }
+.gd-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 10px 0 12px; }
+.gd-list li { position: relative; padding-left: 18px; }
+.gd-list li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--jade); }
+.gd-note { font-size: 0.875rem !important; padding: 10px 12px; border-radius: 12px; background: var(--frost-row); border: 1px solid var(--frost-row-line); }
+
+.gd-toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.gd-toc a { font-size: 0.8125rem; font-weight: 600 !important; padding: 6px 12px; border-radius: 999px; text-decoration: none; color: var(--ink) !important; background: var(--solid); border: 1px solid var(--solid-line); }
+.gd-toc a:hover { border-color: var(--jade); }
+
+.gd-fig { margin-top: 16px; }
+.gd-fig img { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; border-radius: 22px; border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); background: #1B2A5C; }
+.gd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gd-pair img { max-width: 100%; }
+.gd-wide .gd-fig img { max-width: 100%; border-radius: 16px; }
+.gd-code { margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--solid); border: 1px solid var(--solid-line); overflow-x: auto; font: 0.875rem/1.5 var(--mono); color: var(--ink); }
+.gd-sec { scroll-margin-top: 16px; }
+
+@media (min-width: 860px) {
+  .gd { padding: 0 40px; gap: 22px; }
+  .gd .panel { padding: 32px 34px; }
+  .gd h1 { font-size: 3.75rem; }
+  .gd h2 { font-size: 2.5rem; }
+  .gd-sec { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; }
+  .gd-sec:has(.gd-pair) { grid-template-columns: minmax(0, 1fr) 460px; }
+  .gd-sec.gd-wide { grid-template-columns: 1fr; }
+  .gd-sec .gd-full { grid-column: 1 / -1; max-width: 52em; }
+  .gd-fig { margin-top: 0; position: sticky; top: 20px; }
+  .gd-wide .gd-fig { position: static; }
+}
+@media (prefers-reduced-transparency: reduce) { .gd-note { background: var(--ivory); } }

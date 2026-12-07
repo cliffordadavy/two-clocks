@@ -48,6 +48,17 @@ describe('share links', () => {
     expect(back.notes).toBe(m.notes);
   });
 
+  it('finds the meeting in a pasted message or a link shared to the app', () => {
+    const url = shareUrl(m, 'https://two-clocks.test');
+    // Pasted from a chat, with words around the link.
+    const pasted = parseShared(`Call with Florida team: Tue Dec 8, 8:00 PM New York time. Open to see it in your time zone: ${url} thanks!`)!;
+    expect(pasted.start).toBe(m.start);
+    expect(pasted.zone).toBe(m.zone);
+    // Shared to the installed app from another app's Share menu: the link arrives in the page address.
+    const shared = new URL(`https://two-clocks.test/?url=${encodeURIComponent(url)}`).searchParams.get('url')!;
+    expect(parseShared(shared)?.title).toBe(m.title);
+  });
+
   it('ignores broken links', () => {
     expect(parseShared('#m=not-valid')).toBeNull();
     expect(parseShared('#nothing')).toBeNull();

@@ -11,6 +11,10 @@
 <p align="center">
   <a href="https://two-clocks-gamma.vercel.app"><strong>Open the app</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://two-clocks-gamma.vercel.app/guide">Guide</a>
+  &nbsp;·&nbsp;
+  <a href="#how-to-use-it">How to use it</a>
+  &nbsp;·&nbsp;
   <a href="#use-cases">Use cases</a>
   &nbsp;·&nbsp;
   <a href="#connect-it-to-your-ai-assistant">AI and workflows</a>
@@ -34,6 +38,8 @@ It's free, it needs no account, and anyone can use it.
 
 ## What it does
 
+- **Knows where you are.** A "You're in" line at the top says which clock is yours. It starts from your device's time zone, and you can change it with one tap when you travel or your computer's time zone is wrong.
+- **Shows the time right now.** It opens on the live time in both places. Pick a date and time to hold that moment instead, and tap Now to go back.
 - **Converts any place to any place.** Type a city or a country. Every country and territory is included, with more than 400 time zones, and daylight saving time is handled for you.
 - **Shows the day, not just the hour.** You see when it's the next day or the day before, and how many hours ahead or behind, so the date never catches you out.
 - **Shows the sky and the weather there.** The background and the clock follow the real time of day in the other place, from sunrise to night, with its sunrise, sunset and the forecast for that hour.
@@ -42,6 +48,8 @@ It's free, it needs no account, and anyone can use it.
 - **Saves appointments with notes.** Add a title, a length and notes such as the agenda or the call link.
 - **Adds meetings to your calendar.** One tap adds it to Google Calendar, or downloads a calendar file for Apple Calendar or Outlook.
 - **Shares meetings with a link.** Whoever opens the link sees the meeting in their own time zone, notes included, and can add it to their own calendar.
+- **Brings in meetings people send you.** Open a Two Clocks link, paste it (or a whole message with the link in it), or share it to the installed app on Android. The meeting shows in your own time, and one tap adds it to your appointments.
+- **Emails a meeting.** "Email it" opens your own mail app with the time in each place, the notes and the link filled in. You pick who it goes to and press Send.
 - **Shares to Slack or Teams.** Copy a ready message that lists the time in each of your team's places, with the link, and paste it into a channel. Two Clocks remembers your team's places.
 - **Deadlines with a countdown.** Save a deadline instead of a meeting, and everyone who opens its link sees it in their own time with the time left.
 - **Repeating meetings planned fairly.** For a weekly meeting across far-apart places, Two Clocks plans the weeks so nobody meets at night or on their weekend where that can be avoided, and spreads the early and late calls so they don't always land on the same people.
@@ -123,11 +131,65 @@ The weather in these pictures is sample data.
 
 ## How to use it
 
-1. Open **[two-clocks-gamma.vercel.app](https://two-clocks-gamma.vercel.app)**.
-2. In the first box, type the place the time is in. In the second, type where you want to know the time.
-3. Pick the date and time. The answer shows right away, with the day.
-4. Tap **Make it an appointment** to save it with notes.
-5. Open the appointment to add it to your calendar, or to send its link to the other people.
+There is a full guide with pictures inside the app: tap **How to use** (or the **?** on a phone) at the top, or open **[two-clocks-gamma.vercel.app/guide](https://two-clocks-gamma.vercel.app/guide)**. Here is the short version.
+
+### 1. Where you are and the other place
+
+<p align="center">
+  <img src="public/guide-img/convert.jpg" alt="The converter on a phone. Numbered marks show 1, the You're in line; 2, the Where you are box; 3, the Other place box; and 4, the date, time and Now button." width="32%">
+  &nbsp;
+  <img src="public/guide-img/here.jpg" alt="The Where are you right now panel, with a box to type your city and a button to use your device's place." width="32%">
+</p>
+
+1. **You're in** shows where you are right now. At first it comes from your device's time zone. Tap the city to change it, and **Use my device's place** to go back.
+2. **Where you are** is the first box, with a pin. Type another city to convert a time from somewhere else; its label then reads "From".
+3. **Other place** is where you want to know the time. Any city or country works.
+4. **Now** is on when the app opens, so both clocks show the time right now.
+
+### 2. Read the answer
+
+<p align="center">
+  <img src="public/guide-img/answer.jpg" alt="The answer card. Numbered marks show 5, the big time and day; 6, both clocks side by side; 7, the badges; 8, sunrise, sunset and weather; and 9, the 24-hour bar." width="50%">
+</p>
+
+5. The big time and the day in the other place.
+6. Both clocks side by side. Yours is marked "You".
+7. Whether it's the same day, the next day or the day before, how many hours apart, and the part of the day.
+8. Sunrise, sunset and the weather there.
+9. The 24-hour bar: work hours, early or evening hours, and night, with the chosen time marked.
+
+Change the date or the time and Two Clocks holds that moment, written as a sentence: "When it's 9:00 AM in London, where you are, it's 6:00 PM in Tokyo, the same day." Tap **Now** to go back to the live clocks.
+
+### 3. Save it, add it to your calendar, send it
+
+<p align="center">
+  <img src="public/guide-img/new-appointment.jpg" alt="The new appointment form" width="32%">
+  &nbsp;
+  <img src="public/guide-img/appointment-actions.jpg" alt="An appointment opened, with the time in each place and buttons for Google Calendar, a calendar file, a share link, email, Slack or Teams and a website card" width="32%">
+</p>
+
+1. Tap **Make it an appointment**. Choose **Meeting** or **Deadline**, give it a name, and add notes if you like.
+2. Open it from **Appointments** to **Add to Google Calendar**, **Download calendar file (.ics)**, **Share link**, **Email it**, **Share to Slack or Teams**, or **Put it on a website or Notion**.
+
+### 4. When someone sends you a link
+
+<p align="center">
+  <img src="public/guide-img/shared-link.jpg" alt="A meeting from a link, shown in your time and the sender's, with a big Add to my appointments button" width="32%">
+  &nbsp;
+  <img src="public/guide-img/paste-link.jpg" alt="The Add a meeting from a link panel" width="32%">
+</p>
+
+Open the link, or go to **Shared** and tap **Paste a link**. A whole message with the link in it works too. On Android, once Two Clocks is installed, you can also pick it in another app's Share menu. Then tap **Add to my appointments**. On iPhone, links open in Safari; to get a meeting into the Home Screen app, copy the link and paste it there.
+
+### 5. Your team and repeating meetings
+
+<p align="center">
+  <img src="public/guide-img/team.jpg" alt="Share to Slack or Teams, with the team's places ticked and a ready message" width="32%">
+  &nbsp;
+  <img src="public/guide-img/rotation.jpg" alt="An eight-week plan for a weekly call across London, Tokyo and New York" width="32%">
+</p>
+
+**Share to Slack or Teams** copies a message with the time in each of your team's places. In **Appointments**, **Repeating** plans a weekly call that keeps everyone out of their night and weekend where it can.
 
 The ⇄ button at the top swaps the two places. The round button next to it switches between your device's setting, dark and light.
 
@@ -202,7 +264,7 @@ If something doesn't work for you, please open an issue.
 
 ## Privacy
 
-There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it.
+There are no accounts and no database. Your appointments stay on your own device. The connector and workflow links store nothing either. A shared link carries the meeting inside the link itself, so only the people you send it to can see it. "Email it" opens your own mail app, so Two Clocks never sees who you write to.
 
 Sunrise and sunset are worked out on your device. The weather for the converted hour comes from [Open-Meteo](https://open-meteo.com), a free forecast service with no key: the app sends only the map position of the city and the date, never your appointments or anything about you. If the forecast can't be reached, the app simply shows no weather.
 
