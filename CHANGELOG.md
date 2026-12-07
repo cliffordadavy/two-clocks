@@ -2,6 +2,10 @@
 
 Each version of the app, newest first.
 
+## Unreleased
+
+- **Many more cities.** Search now finds about 7,000 cities and towns worldwide, not only each time zone's main city: Hanoi, Da Lat, Nha Trang, Pittsburgh, Krakow and so on. Type a city, a country, a state or an older name (Saigon, Bombay, Kiev). Cities with the same name are told apart by state, such as Portland, Oregon and Portland, Maine. The city you pick keeps its own name on your clocks, appointments and shared links, and its own sunrise and weather. The AI connector knows these cities too.
+
 ## 1.2.0 (December 7, 2026)
 
 - **A guide with pictures.** A new page, [How to use Two Clocks](https://two-clocks-gamma.vercel.app/guide), walks through every feature step by step. Open it with **How to use** (or the **?** on a phone) at the top of the app. The same guide is in this repository as [docs/guide.md](docs/guide.md).

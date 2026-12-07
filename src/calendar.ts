@@ -10,6 +10,8 @@ export interface Meeting {
   minutes: number;
   /** the zone it was entered in, e.g. America/New_York */
   zone: string;
+  /** the city it was entered for, when that isn't the zone's own city (Hanoi in the Ho Chi Minh zone) */
+  place?: string;
   notes?: string;
   /** 'deadline' is a moment to be done by; a meeting has a length */
   kind?: 'meeting' | 'deadline';
@@ -101,7 +103,7 @@ function fromBase64Url(s: string): string {
 }
 
 function payload(m: Meeting): string {
-  const p = { t: m.title, s: m.start, d: m.minutes, z: m.zone, n: m.notes || undefined, k: m.kind === 'deadline' ? 'd' : undefined };
+  const p = { t: m.title, s: m.start, d: m.minutes, z: m.zone, c: m.place || undefined, n: m.notes || undefined, k: m.kind === 'deadline' ? 'd' : undefined };
   return toBase64Url(JSON.stringify(p));
 }
 
@@ -133,6 +135,7 @@ export function parseShared(hash: string): Meeting | null {
       start: start.toISO()!,
       minutes,
       zone: canonicalZone(String(p.z || 'UTC')),
+      place: p.c ? String(p.c).slice(0, 80) : undefined,
       notes: p.n ? String(p.n).slice(0, 1000) : undefined,
       kind: p.k === 'd' ? 'deadline' : undefined,
     };

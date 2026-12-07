@@ -46,7 +46,7 @@ It's free, it needs no account, and anyone can use it.
 
 - **Knows where you are.** A "You're in" line at the top says which clock is yours. It starts from your device's time zone, and you can change it with one tap when you travel or your computer's time zone is wrong.
 - **Shows the time right now.** It opens on the live time in both places. Pick a date and time to hold that moment instead, and tap Now to go back.
-- **Converts any place to any place.** Type a city or a country. Every country and territory is included, with more than 400 time zones, and daylight saving time is handled for you.
+- **Converts any place to any place.** Type a city or a country. Every country and territory is included, with more than 400 time zones and about 7,000 cities and towns, and daylight saving time is handled for you.
 - **Shows the day, not just the hour.** You see when it's the next day or the day before, and how many hours ahead or behind, so the date never catches you out.
 - **Shows the sky and the weather there.** The background and the clock follow the real time of day in the other place, from sunrise to night, with its sunrise, sunset and the forecast for that hour.
 - **Shows whether it's a good time.** A 24-hour bar marks work hours, early or evening hours, and night, so you can see at a glance if 9 AM for you is 2 AM for them.
@@ -287,7 +287,7 @@ Vercel detects Vite automatically: build command `npm run build`, output `dist`.
 
 ## Built with
 
-[Luxon](https://moment.github.io/luxon/) for time zones and daylight saving, [ics](https://github.com/adamgibbons/ics) for calendar files, [Vite](https://vite.dev) and TypeScript, and the [Inter](https://rsms.me/inter/), [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts. All are open source (MIT and OFL).
+[Luxon](https://moment.github.io/luxon/) for time zones and daylight saving, [ics](https://github.com/adamgibbons/ics) for calendar files, [Vite](https://vite.dev) and TypeScript, and the [Inter](https://rsms.me/inter/), [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts. The world cities list comes from [city-timezones](https://github.com/kevinroberts/city-timezones) (MIT), whose places come from [Natural Earth](https://www.naturalearthdata.com) (public domain); `scripts/make-city-data.mjs` rebuilds it. All are open source (MIT and OFL) or public domain.
 
 ## License
 

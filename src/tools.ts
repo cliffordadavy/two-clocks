@@ -2,6 +2,7 @@
 // Pure functions: no storage, no network.
 import { DateTime } from 'luxon';
 import { embedCode, embedUrl, googleCalendarUrl, icsFile, shareUrl, DEADLINE_MINUTES, type Meeting } from './calendar.js';
+import { searchPlaces } from './cities.js';
 import { fairRotation, findMeetingTimes, placeName, placeTimes, resolvePlace, timeLeftText } from './plan.js';
 import { aheadText, dayDiff, dayPart, shiftText } from './time.js';
 
@@ -63,7 +64,8 @@ export const TOOLS = [
 ];
 
 function place(q: unknown, what = 'place'): string {
-  const id = resolvePlace(String(q ?? ''));
+  // Time zones and their own cities first, then the world cities list (Hanoi, Pittsburgh, Da Lat).
+  const id = resolvePlace(String(q ?? '')) ?? searchPlaces(String(q ?? '').slice(0, 80), 1)[0]?.id ?? null;
   if (!id) throw new ToolError(`I couldn't find the ${what} "${String(q ?? '').slice(0, 80)}". Try a city name, a country, or a time zone id such as America/New_York.`);
   return id;
 }
