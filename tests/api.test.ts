@@ -39,6 +39,14 @@ describe('AI connector (MCP)', () => {
     expect(d.invite_file_link).toContain('/api/invite?');
   });
 
+  it('knows cities that are not a time zone of their own', async () => {
+    const r = await rpc({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'convert_time', arguments: { from: 'Pittsburgh', to: ['Hanoi'], date: '2026-12-08', time: '20:00' } } });
+    const [pgh, hn] = r.body.result.structuredContent.places;
+    expect(pgh.zone).toBe('America/New_York');
+    expect(hn.zone).toBe('Asia/Ho_Chi_Minh');
+    expect(hn.time).toBe('08:00');
+  });
+
   it('gives a plain error for an unknown place instead of failing', async () => {
     const r = await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'convert_time', arguments: { from: 'Atlantis', to: ['Tokyo'] } } });
     expect(r.body.result.isError).toBe(true);

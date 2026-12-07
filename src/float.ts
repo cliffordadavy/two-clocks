@@ -1,10 +1,10 @@
 import { DateTime } from 'luxon';
-import { canonicalZone, zoneById } from './zones.js';
+import { canonicalZone, setPlaceNames, zoneById } from './zones.js';
 import { hourCost } from './plan.js';
 import { faceSvg, setHands } from './mark.js';
 import { chimeKey, chimesDue, clockText, newTimer, nextUp, pauseTimer, remaining, resetTimer, running, startTimer, type Timer } from './alarm.js';
 import { SOUNDS, soundPlayer, type SoundName } from './sound.js';
-import { loadMeetings, loadPrefs, loadShared } from './store.js';
+import { loadMeetings, loadPlaceNames, loadPrefs, loadShared } from './store.js';
 import { applyTheme, watchTheme } from './theme.js';
 
 // The floating clock: a small window that stays on top of other windows on a computer.
@@ -70,6 +70,7 @@ export function mountFloat(win: Window) {
 
   // ---- clocks and next meeting, refreshed every second ----
   const drawClocks = () => {
+    setPlaceNames(loadPlaceNames());
     const prefs = loadPrefs({ from: 'Europe/London', to: canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'), recent: [] });
     const now = DateTime.now();
     const zones = [canonicalZone(prefs.from), canonicalZone(prefs.to)];

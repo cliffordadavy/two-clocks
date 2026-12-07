@@ -1,12 +1,12 @@
 // Sun and moon for a city on a given day. Pure math (NOAA almanac method), no network.
 import { DateTime } from 'luxon';
 import { ZONE_COORDS } from './zoneCoords';
-import { canonicalZone } from './zones';
+import { canonicalZone, chosenCoords } from './zones';
 
 const R = Math.PI / 180;
 
 export function coordsOf(zoneId: string): [number, number] | null {
-  return ZONE_COORDS[canonicalZone(zoneId)] ?? ZONE_COORDS[zoneId] ?? null;
+  return chosenCoords(zoneId) ?? ZONE_COORDS[canonicalZone(zoneId)] ?? ZONE_COORDS[zoneId] ?? null;
 }
 
 /** Local clock hour (0–24) of sunrise or sunset, or 'up' / 'down' when the sun never sets or never rises. */

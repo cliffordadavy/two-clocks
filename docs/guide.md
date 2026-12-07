@@ -35,7 +35,7 @@ The converter has two boxes. A pin marks the one that is where you are, so you a
 
 1. **You're in.** Where you are right now. At first Two Clocks takes it from your device's time zone, and it says "from your device". Tap the city to change it, for example when you travel or your computer's time zone is wrong.
 2. **Where you are.** The first box starts at your place. Type another city here to convert a time from somewhere else; its label then reads "From".
-3. **Other place.** The place you want to know the time in. Type any city or country: every country and territory is there, more than 400 time zones.
+3. **Other place.** The place you want to know the time in. Type any city or country: every country and territory is there, with more than 400 time zones and about 7,000 cities and towns. Picking a city such as Hanoi or Da Lat shows its own name and uses its own sunrise and weather.
 4. **Date, time and Now.** Now is on when the app opens, so both clocks show the time right now.
 
 The ⇄ button at the top swaps the two places. Places you used lately show up as small buttons, and at the top of the list when you tap a box.

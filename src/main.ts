@@ -9,7 +9,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import './style.css';
 import './float.css';
 import { DateTime } from 'luxon';
-import { DEFAULT_FROM, FALLBACK_TO, canonicalZone, searchZones, zoneById, zoneLabel, type Zone } from './zones';
+import { DEFAULT_FROM, FALLBACK_TO, canonicalZone, choosePlace, placeNames, plainZoneById, searchZones, setPlaceNames, zoneById, zoneLabel, type Zone } from './zones';
 import { aheadText, convert, dayBar, localMoment, shiftText, type HourKind } from './time';
 import { DEADLINE_MINUTES, embedCode, embedUrl, googleCalendarUrl, icsFile, icsFileMany, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
 import { fairRotation, timeLeftText, type Rotation } from './plan';
@@ -18,12 +18,13 @@ import { THEME_NAME, getTheme, nextTheme, setTheme, watchTheme } from './theme';
 import { teamMessage } from './team';
 import { isMailWay, mailText, mailUrl, orderedOptions, type MailWay } from './mail';
 import { openFloat } from './float';
-import { loadMeetings, loadPrefs, loadShared, saveMeetings, savePrefs, saveShared } from './store';
+import { loadMeetings, loadPlaceNames, loadPrefs, loadShared, saveMeetings, savePlaceNames, savePrefs, saveShared } from './store';
 import { sunDay, daylight, type SunDay } from './sky';
 import { weatherAt, type Weather } from './weather';
 import { dialSvg, skyState, skySvg, weatherIconSvg, type SkyState } from './skyart';
 
 // ---------- state ----------
+setPlaceNames(loadPlaceNames());
 const viewerZone = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TO);
 const prefs = loadPrefs({
   from: viewerZone,
@@ -60,6 +61,9 @@ const fromZone = () => state.from;
 const hereZone = () => state.here;
 const toZone = () => state.to;
 const cityOf = (id: string) => zoneById(id).city;
+/** The city a meeting was set for: Hanoi, when it was made for Hanoi in the Ho Chi Minh zone. */
+const meetingCity = (m: Meeting) => m.place || cityOf(m.zone);
+const meetingLabel = (m: Meeting) => (m.place ? zoneLabel({ ...plainZoneById(m.zone), city: m.place }) : zoneLabel(zoneById(m.zone)));
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -91,11 +95,19 @@ function picker(key: string, value: string, label: string, shown = label, aside 
   </div>`;
 }
 
-function optionHtml(z: Zone, on: boolean): string {
+function optionHtml(z: Zone, i: number, on: boolean): string {
   const where = [z.country, z.note].filter(Boolean).join(' · ');
   const abbr = DateTime.now().setZone(z.id).toFormat('ZZZZ');
-  return `<button type="button" role="option" aria-selected="${on}" class="zp-opt ${on ? 'on' : ''}" data-id="${esc(z.id)}">
+  return `<button type="button" role="option" aria-selected="${on}" class="zp-opt ${on ? 'on' : ''}" data-i="${i}">
     <span><b>${esc(z.city)}</b><small>${esc(where)}</small></span><em>${esc(abbr)}</em></button>`;
+}
+
+// The full list of world cities loads the first time someone opens a place box.
+let searchPlaces: ((q: string, limit: number) => Zone[]) | null = null;
+let citiesLoading: Promise<void> | null = null;
+function loadCities(): Promise<void> {
+  citiesLoading ??= import('./cities').then((m) => { searchPlaces = m.searchPlaces; }).catch(() => { citiesLoading = null; });
+  return citiesLoading;
 }
 
 function bindPicker(key: string, onPick: (id: string) => void) {
@@ -104,12 +116,13 @@ function bindPicker(key: string, onPick: (id: string) => void) {
   let items: Zone[] = [];
   let active = 0;
   const show = (q: string) => {
+    if (!searchPlaces) loadCities().then(() => { if (!list.hidden && inp.value.trim() && searchPlaces) show(inp.value); });
     items = q.trim()
-      ? searchZones(q, 30)
+      ? (searchPlaces ?? searchZones)(q, 30)
       : [state.here, ...state.recent, ...STARTERS].filter((id, i, a) => a.indexOf(id) === i).slice(0, 12).map(zoneById);
     active = Math.min(active, Math.max(items.length - 1, 0));
     list.innerHTML = (q.trim() ? '' : `<p class="zp-hint">Type any city or country</p>`)
-      + (items.map((z, i) => optionHtml(z, i === active)).join('') || `<p class="zp-hint">No place matches “${esc(q)}”</p>`);
+      + (items.map((z, i) => optionHtml(z, i, i === active)).join('') || `<p class="zp-hint">No place matches “${esc(q)}”</p>`);
     list.hidden = false;
     inp.setAttribute('aria-expanded', 'true');
   };
@@ -118,14 +131,18 @@ function bindPicker(key: string, onPick: (id: string) => void) {
     inp.setAttribute('aria-expanded', 'false');
     inp.value = zoneLabel(zoneById(inp.dataset.value!));
   };
-  const pick = (id: string) => {
+  const pick = (z: Zone) => {
+    const id = z.id;
+    // A city (Hanoi) stands in for its zone's name until another city in that zone is picked.
+    choosePlace(id, z.place ?? null);
+    savePlaceNames(placeNames());
     inp.dataset.value = id;
     remember(id);
     close();
     inp.blur();
     onPick(id);
   };
-  inp.onfocus = () => { active = 0; inp.select(); show(''); };
+  inp.onfocus = () => { active = 0; inp.select(); show(''); void loadCities(); };
   inp.oninput = () => { active = 0; show(inp.value); };
   inp.onblur = close;
   inp.onkeydown = (e) => {
@@ -136,7 +153,7 @@ function bindPicker(key: string, onPick: (id: string) => void) {
       list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (items[active]) pick(items[active].id);
+      if (items[active]) pick(items[active]);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       inp.blur();
@@ -145,8 +162,8 @@ function bindPicker(key: string, onPick: (id: string) => void) {
   // Keep focus in the box while tapping a choice, so the choice lands.
   list.onpointerdown = (e) => e.preventDefault();
   list.onclick = (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
-    if (b) pick(b.dataset.id!);
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+    if (b && items[Number(b.dataset.i)]) pick(items[Number(b.dataset.i)]);
   };
 }
 
@@ -244,7 +261,7 @@ function setHere(id: string, chosen: boolean) {
 }
 
 function openHere() {
-  const device = zoneById(viewerZone);
+  const device = plainZoneById(viewerZone);
   showSheet(`
     <div class="label">Where are you right now?</div>
     <p class="sheet-lead">Two Clocks starts from this place, and shows your appointments and the links people send you in its time. At first it uses your device's time zone, so change it if that's wrong or you're travelling.</p>
@@ -252,7 +269,7 @@ function openHere() {
     ${state.here !== viewerZone || state.hereSet ? `<button class="opt" id="hereDevice"><i class="j">${PIN}</i><div>Use my device's place<small>${esc(zoneLabel(device))}</small></div></button>` : ''}
     <button class="btn ghost back" id="hereDone">Done</button>`);
   bindPicker('here', (id) => { setHere(id, true); sheet.close(); toast(`Got it: you're in ${cityOf(id)}`); });
-  document.getElementById('hereDevice')?.addEventListener('click', () => { setHere(viewerZone, false); sheet.close(); toast(`Using your device: ${device.city}`); });
+  document.getElementById('hereDevice')?.addEventListener('click', () => { choosePlace(viewerZone, null); savePlaceNames(placeNames()); setHere(viewerZone, false); sheet.close(); toast(`Using your device: ${device.city}`); });
   $('hereDone').onclick = () => sheet.close();
   // The panel puts the cursor in the box as it opens; refocus so the list of places shows and typing replaces the old one.
   setTimeout(() => { const i = $<HTMLInputElement>('zp-here'); i.blur(); i.focus(); }, 50);
@@ -392,7 +409,7 @@ function apptRow(m: Meeting, kind: 'mine' | 'shared'): string {
   // Shown in this device's own time, with the meeting's place beside it when different.
   const me = DateTime.fromISO(m.start).setZone(hereZone());
   const src = DateTime.fromISO(m.start).setZone(m.zone);
-  const srcText = canonicalZone(m.zone) === hereZone() ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(cityOf(m.zone))}`;
+  const srcText = canonicalZone(m.zone) === hereZone() ? '' : ` · ${fmtTime(src)}${src.day !== me.day ? ' ' + src.toFormat('ccc') : ''} ${esc(meetingCity(m))}`;
   const deadline = m.kind === 'deadline';
   const past = (deadline ? DateTime.fromISO(m.start) : endOf(m)) < DateTime.now();
   return `<button class="appt ${past ? 'past' : ''}" data-open="${esc(m.id)}" data-kind="${kind}">
@@ -526,6 +543,7 @@ function openForm(existing?: Meeting, asDeadline = existing?.kind === 'deadline'
       start: s.toUTC().toISO()!,
       minutes: deadline ? DEADLINE_MINUTES : Number($<HTMLSelectElement>('fLen').value),
       zone: z,
+      place: zoneById(z).place?.city,
       notes: $<HTMLTextAreaElement>('fNotes').value.trim() || undefined,
       kind: deadline ? 'deadline' : undefined,
     };
@@ -543,7 +561,7 @@ function timeLines(m: Meeting, other?: string): string {
   const zones = [hereZone(), canonicalZone(m.zone), ...(other ? [other] : [])].filter((z, i, a) => a.indexOf(z) === i);
   return zones.map((z, i) => {
     const t = start.setZone(z);
-    const name = z === hereZone() ? `your time (${cityOf(z)})` : zoneLabel(zoneById(z));
+    const name = z === hereZone() ? `your time (${cityOf(z)})` : z === canonicalZone(m.zone) ? meetingLabel(m) : zoneLabel(zoneById(z));
     return i === 0
       ? `<div class="when">${t.toFormat('ccc, LLL d · h:mm a')} <span>${esc(name)}</span></div>`
       : `<div class="when2">${t.toFormat('ccc, LLL d · h:mm a')} ${esc(name)} <span class="abbr">${zoneAbbr(t)}</span></div>`;
@@ -857,7 +875,7 @@ async function shareOrCopy(data: { title: string; text: string; url: string }, c
 
 function shareMeeting(m: Meeting, link: string) {
   const src = DateTime.fromISO(m.start).setZone(m.zone);
-  shareOrCopy({ title: m.title, text: `${m.title}: ${src.toFormat('ccc LLL d, h:mm a')} ${cityOf(m.zone)} time. Open to see it in your time zone:`, url: link }, 'Link copied');
+  shareOrCopy({ title: m.title, text: `${m.title}: ${src.toFormat('ccc LLL d, h:mm a')} ${meetingCity(m)} time. Open to see it in your time zone:`, url: link }, 'Link copied');
 }
 
 function shareApp() {

@@ -1,8 +1,10 @@
 import type { Meeting } from './calendar';
+import type { PlaceName } from './zones';
 
 const KEY = 'two-clocks.meetings.v1';
 const SHARED_KEY = 'two-clocks.shared.v1';
 const PREFS_KEY = 'two-clocks.prefs.v1';
+const PLACES_KEY = 'two-clocks.places.v1';
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -48,3 +50,7 @@ export function loadPrefs(defaults: Prefs): Prefs {
   return defaults;
 }
 export const savePrefs = (p: Prefs) => write(PREFS2_KEY, p);
+
+/** The city picked for each time zone, such as Hanoi for the Ho Chi Minh zone. */
+export const loadPlaceNames = () => read<Record<string, PlaceName>>(PLACES_KEY, {});
+export const savePlaceNames = (names: Record<string, PlaceName>) => write(PLACES_KEY, names);
