@@ -15,8 +15,12 @@ import { sunDay } from './sky';
 import { skyState, skySvg } from './skyart';
 import { markSvg, startMark } from './mark';
 import { watchTheme } from './theme';
+import { VERSION } from './version';
 
 watchTheme(window);
+
+const ver = document.getElementById('gdVersion');
+if (ver) ver.textContent = VERSION;
 
 // The sky shows where you are right now, as in the app.
 const device = canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TO);

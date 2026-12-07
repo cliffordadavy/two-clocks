@@ -49,3 +49,5 @@ body.gd-body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
   .gd-wide .gd-fig { position: static; }
 }
 @media (prefers-reduced-transparency: reduce) { .gd-note { background: var(--ivory); } }
+.gd-version { margin-top: 6px; font: 0.8125rem/1.4 var(--mono); color: var(--muted); }
+.gd-version a { color: inherit; }
