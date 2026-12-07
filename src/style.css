@@ -490,7 +490,7 @@ body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
 .here-place { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ink); padding: 3px 10px; border-radius: 999px; background: var(--solid); border: 1px solid var(--solid-line); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here-place span { font-size: 0.6875rem; color: var(--muted); }
 .here-src { margin-left: auto; font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
-.iconbtn { text-decoration: none; }
+.iconbtn, a.chip { text-decoration: none; }
 
 /* a meeting someone sent: one big button to add it */
 .add-mine { width: 100%; flex: none; margin-top: 12px; }
