@@ -136,9 +136,9 @@ There is a full guide with pictures inside the app: tap **How to use** (or the *
 ### 1. Where you are and the other place
 
 <p align="center">
-  <img src="public/guide-img/convert.png" alt="The converter on a phone. Numbered marks show 1, the You're in line; 2, the Where you are box; 3, the Other place box; and 4, the date, time and Now button." width="32%">
+  <img src="public/guide-img/convert.jpg" alt="The converter on a phone. Numbered marks show 1, the You're in line; 2, the Where you are box; 3, the Other place box; and 4, the date, time and Now button." width="32%">
   &nbsp;
-  <img src="public/guide-img/here.png" alt="The Where are you right now panel, with a box to type your city and a button to use your device's place." width="32%">
+  <img src="public/guide-img/here.jpg" alt="The Where are you right now panel, with a box to type your city and a button to use your device's place." width="32%">
 </p>
 
 1. **You're in** shows where you are right now. At first it comes from your device's time zone. Tap the city to change it, and **Use my device's place** to go back.
@@ -149,7 +149,7 @@ There is a full guide with pictures inside the app: tap **How to use** (or the *
 ### 2. Read the answer
 
 <p align="center">
-  <img src="public/guide-img/answer.png" alt="The answer card. Numbered marks show 5, the big time and day; 6, both clocks side by side; 7, the badges; 8, sunrise, sunset and weather; and 9, the 24-hour bar." width="50%">
+  <img src="public/guide-img/answer.jpg" alt="The answer card. Numbered marks show 5, the big time and day; 6, both clocks side by side; 7, the badges; 8, sunrise, sunset and weather; and 9, the 24-hour bar." width="50%">
 </p>
 
 5. The big time and the day in the other place.
@@ -163,9 +163,9 @@ Change the date or the time and Two Clocks holds that moment, written as a sente
 ### 3. Save it, add it to your calendar, send it
 
 <p align="center">
-  <img src="public/guide-img/new-appointment.png" alt="The new appointment form" width="32%">
+  <img src="public/guide-img/new-appointment.jpg" alt="The new appointment form" width="32%">
   &nbsp;
-  <img src="public/guide-img/appointment-actions.png" alt="An appointment opened, with the time in each place and buttons for Google Calendar, a calendar file, a share link, email, Slack or Teams and a website card" width="32%">
+  <img src="public/guide-img/appointment-actions.jpg" alt="An appointment opened, with the time in each place and buttons for Google Calendar, a calendar file, a share link, email, Slack or Teams and a website card" width="32%">
 </p>
 
 1. Tap **Make it an appointment**. Choose **Meeting** or **Deadline**, give it a name, and add notes if you like.
@@ -174,9 +174,9 @@ Change the date or the time and Two Clocks holds that moment, written as a sente
 ### 4. When someone sends you a link
 
 <p align="center">
-  <img src="public/guide-img/shared-link.png" alt="A meeting from a link, shown in your time and the sender's, with a big Add to my appointments button" width="32%">
+  <img src="public/guide-img/shared-link.jpg" alt="A meeting from a link, shown in your time and the sender's, with a big Add to my appointments button" width="32%">
   &nbsp;
-  <img src="public/guide-img/paste-link.png" alt="The Add a meeting from a link panel" width="32%">
+  <img src="public/guide-img/paste-link.jpg" alt="The Add a meeting from a link panel" width="32%">
 </p>
 
 Open the link, or go to **Shared** and tap **Paste a link**. A whole message with the link in it works too. On Android, once Two Clocks is installed, you can also pick it in another app's Share menu. Then tap **Add to my appointments**. On iPhone, links open in Safari; to get a meeting into the Home Screen app, copy the link and paste it there.
@@ -184,9 +184,9 @@ Open the link, or go to **Shared** and tap **Paste a link**. A whole message wit
 ### 5. Your team and repeating meetings
 
 <p align="center">
-  <img src="public/guide-img/team.png" alt="Share to Slack or Teams, with the team's places ticked and a ready message" width="32%">
+  <img src="public/guide-img/team.jpg" alt="Share to Slack or Teams, with the team's places ticked and a ready message" width="32%">
   &nbsp;
-  <img src="public/guide-img/rotation.png" alt="An eight-week plan for a weekly call across London, Tokyo and New York" width="32%">
+  <img src="public/guide-img/rotation.jpg" alt="An eight-week plan for a weekly call across London, Tokyo and New York" width="32%">
 </p>
 
 **Share to Slack or Teams** copies a message with the time in each of your team's places. In **Appointments**, **Repeating** plans a weekly call that keeps everyone out of their night and weekend where it can.
