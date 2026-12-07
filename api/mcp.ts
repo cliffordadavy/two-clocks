@@ -2,6 +2,7 @@
 // It is stateless and stores nothing: every answer is worked out from the question alone.
 import { HANDLERS, SITE, SUPPORTED, TOOLS, ToolError, type Json, type RpcRequest } from '../src/tools.js';
 import { CORS, json } from '../src/http.js';
+import { VERSION } from '../src/version.js';
 
 function handle(msg: RpcRequest): Json | null {
   const id = msg.id ?? null;
@@ -17,7 +18,7 @@ function handle(msg: RpcRequest): Json | null {
       return ok({
         protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[1],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'two-clocks', title: 'Two Clocks', version: '1.1.0', websiteUrl: SITE },
+        serverInfo: { name: 'two-clocks', title: 'Two Clocks', version: VERSION, websiteUrl: SITE },
         instructions: 'Use these tools for anything about time zones: converting a time between places, finding a fair meeting time, sharing out awkward hours for a weekly meeting, and making a link that shows a meeting or deadline in each person\'s own time. Places can be cities, countries or time zone ids.',
       });
     }

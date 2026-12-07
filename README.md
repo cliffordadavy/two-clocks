@@ -9,9 +9,15 @@
 </p>
 
 <p align="center">
+  Version 1.2.0 · <a href="CHANGELOG.md">What's new</a>
+</p>
+
+<p align="center">
   <a href="https://two-clocks-gamma.vercel.app"><strong>Open the app</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://two-clocks-gamma.vercel.app/guide">Guide</a>
+  <a href="docs/guide.md">Guide</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
   &nbsp;·&nbsp;
   <a href="#how-to-use-it">How to use it</a>
   &nbsp;·&nbsp;
@@ -131,7 +137,7 @@ The weather in these pictures is sample data.
 
 ## How to use it
 
-There is a full guide with pictures inside the app: tap **How to use** (or the **?** on a phone) at the top, or open **[two-clocks-gamma.vercel.app/guide](https://two-clocks-gamma.vercel.app/guide)**. Here is the short version.
+The full guide with pictures is in this repository at **[docs/guide.md](docs/guide.md)**. It's also inside the app: tap **How to use** (or the **?** on a phone) at the top, or open **[two-clocks-gamma.vercel.app/guide](https://two-clocks-gamma.vercel.app/guide)**. Here is the short version.
 
 ### 1. Where you are and the other place
 
