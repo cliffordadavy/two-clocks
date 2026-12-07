@@ -253,7 +253,8 @@ function openHere() {
   bindPicker('here', (id) => { setHere(id, true); sheet.close(); toast(`Got it: you're in ${cityOf(id)}`); });
   document.getElementById('hereDevice')?.addEventListener('click', () => { setHere(viewerZone, false); sheet.close(); toast(`Using your device: ${device.city}`); });
   $('hereDone').onclick = () => sheet.close();
-  setTimeout(() => $('zp-here').focus(), 50);
+  // The panel puts the cursor in the box as it opens; refocus so the list of places shows and typing replaces the old one.
+  setTimeout(() => { const i = $<HTMLInputElement>('zp-here'); i.blur(); i.focus(); }, 50);
 }
 
 function swap() {
@@ -535,9 +536,10 @@ function openForm(existing?: Meeting, asDeadline = existing?.kind === 'deadline'
   setTimeout(() => $('fTitle').focus(), 50);
 }
 
-function timeLines(m: Meeting): string {
+function timeLines(m: Meeting, other?: string): string {
   const start = DateTime.fromISO(m.start);
-  const zones = [hereZone(), canonicalZone(m.zone)].filter((z, i, a) => a.indexOf(z) === i);
+  // Your time first, then the meeting's place, then (for your own) the other place on the converter.
+  const zones = [hereZone(), canonicalZone(m.zone), ...(other ? [other] : [])].filter((z, i, a) => a.indexOf(z) === i);
   return zones.map((z, i) => {
     const t = start.setZone(z);
     const name = z === hereZone() ? `your time (${cityOf(z)})` : zoneLabel(zoneById(z));
@@ -576,7 +578,7 @@ function openActions(m: Meeting, kind: 'mine' | 'shared') {
   const saved = kind === 'shared' && inMine(m);
   showSheet(`
     <div class="label">${m.kind === 'deadline' ? 'Deadline · ' : ''}${esc(m.title)}</div>
-    ${timeLines(m)}
+    ${timeLines(m, kind === 'mine' ? toZone() : undefined)}
     ${m.notes ? `<div class="notes">${esc(m.notes)}</div>` : ''}
     ${kind === 'shared' ? `<button class="btn add-mine" id="aSave" ${saved ? 'disabled' : ''}>${saved ? '✓ In your appointments' : '＋ Add to my appointments'}</button>` : ''}
     <a class="opt" href="${esc(googleCalendarUrl(m, link))}" target="_blank" rel="noopener"><i class="g">G</i><div>Add to Google Calendar<small>Opens Google with everything filled in</small></div></a>
