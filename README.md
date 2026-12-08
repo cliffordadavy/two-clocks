@@ -234,6 +234,23 @@ Add `&deadline=true` to `/api/link` or `/api/invite` for a deadline with a count
 
 Nothing you send is stored. Each answer is worked out from the request alone.
 
+### Open the app with two places filled in
+
+To send someone straight to the converter with both places set, add them to the app's address:
+
+```
+https://two-clocks-gamma.vercel.app/?from=Hanoi&to=New+York&date=2026-12-09&time=09:30
+```
+
+| Part | What it does |
+|---|---|
+| `from` | The place the time is in. Leave it out to start from wherever the person opening the link is. |
+| `to` | The other place. |
+| `date` | Optional. The local date in the `from` place, `YYYY-MM-DD`. |
+| `time` | Optional. The local time in the `from` place, `HH:mm`, 24-hour. Without a date, it means today. |
+
+Each of `from` and `to` is one place, found the same way as when you type in the app: a city (`Hanoi`, `Portland, Maine`), a country (`Vietnam`), a time zone (`America/New_York`, `Pacific time`) or an older name (`Saigon`). Encode the values as you would any link parameter (`New+York` or `New%20York`, `%2C` for a comma). With no date and time, the app opens at the current time. If a place can't be found, that box keeps its last place and the app says which name it couldn't find. The link stores nothing; it opens the app in the browser of the person who taps it.
+
 ## Share to Slack or Teams
 
 Open a saved appointment and choose **Share to Slack or Teams**. Tick your team's places, then copy the message and paste it into a channel. It lists the time in each place, marks early, late and night hours, and ends with the link. Two Clocks remembers your team for next time.
