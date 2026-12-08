@@ -78,12 +78,14 @@ export interface FoundPlace {
 export function findPlace(query: string, search: (q: string, limit: number) => Zone[]): FoundPlace | null {
   const text = String(query ?? '').trim().slice(0, MAX);
   if (!text) return null;
-  const top = search(text, 1)[0];
-  const id = resolvePlace(text) ?? top?.id ?? null;
+  const hits = search(text, 10);
+  const id = resolvePlace(text) ?? hits[0]?.id ?? null;
   if (!id) return null;
   const want = fold(text).replace(/\s+/g, ' ');
   const names = (city: string) => { const c = fold(city); return want === c || want.startsWith(`${c},`); };
-  if (top?.place && top.id === id && names(top.place.city)) return { id, place: top.place };
+  // "Hanoi, Vietnam" can list the Ho Chi Minh zone before Hanoi itself, so look a little past the first result.
+  const city = hits.find((z) => z.place && z.id === id && names(z.place.city));
+  if (city?.place) return { id, place: city.place };
   if (names(plainZoneById(id).city)) return { id, place: null };
   return { id, place: undefined };
 }
