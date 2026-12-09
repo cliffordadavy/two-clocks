@@ -1,6 +1,6 @@
 {
   "name": "two-clocks",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Convert a time between any two places in the world and share meetings",
   "scripts": {
     "dev": "vite",

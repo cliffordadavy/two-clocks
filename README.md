@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Version 1.3.0 · <a href="CHANGELOG.md">What's new</a>
+  Version 1.4.0 · <a href="CHANGELOG.md">What's new</a>
 </p>
 
 <p align="center">

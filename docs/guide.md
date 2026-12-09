@@ -1,6 +1,6 @@
 # How to use Two Clocks
 
-Version 1.3.0 · [What's new](../CHANGELOG.md) · [Open the app](https://two-clocks-gamma.vercel.app) · [This guide in the app](https://two-clocks-gamma.vercel.app/guide)
+Version 1.4.0 · [What's new](../CHANGELOG.md) · [Open the app](https://two-clocks-gamma.vercel.app) · [This guide in the app](https://two-clocks-gamma.vercel.app/guide)
 
 Two Clocks tells you the time and the day in another place, saves your meetings, and shares them so everyone sees them in their own time. It's free, needs no account, and your appointments stay on your device.
 
