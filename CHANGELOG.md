@@ -2,7 +2,7 @@
 
 Each version of the app, newest first.
 
-## Unreleased
+## 1.4.0 (December 9, 2026)
 
 - **A link that opens Two Clocks with two places filled in.** Add the places, and a date and time if you like, to the app's address, such as `https://two-clocks-gamma.vercel.app/?from=Hanoi&to=New+York&date=2026-12-09&time=09:30`. Places are found the same way as when you type them: cities, countries, states, time zone names and older names. Leave out `from` to start from where you are. Email apps, docs and chats can use it for an "Open in Two Clocks" button.
 
