@@ -2,6 +2,10 @@
 
 Each version of the app, newest first.
 
+## Unreleased
+
+- **A link that opens Two Clocks with two places filled in.** Add the places, and a date and time if you like, to the app's address, such as `https://two-clocks-gamma.vercel.app/?from=Hanoi&to=New+York&date=2026-12-09&time=09:30`. Places are found the same way as when you type them: cities, countries, states, time zone names and older names. Leave out `from` to start from where you are. Email apps, docs and chats can use it for an "Open in Two Clocks" button.
+
 ## 1.3.0 (December 8, 2026)
 
 - **Many more cities.** Search now finds about 7,000 cities and towns worldwide, not only each time zone's main city: Hanoi, Da Lat, Nha Trang, Pittsburgh, Krakow and so on. Type a city, a country, a state or an older name (Saigon, Bombay, Kiev). Cities with the same name are told apart by state, such as Portland, Oregon and Portland, Maine. The city you pick keeps its own name on your clocks, appointments and shared links, and its own sunrise and weather. The AI connector knows these cities too.

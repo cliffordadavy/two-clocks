@@ -176,6 +176,14 @@ https://two-clocks-gamma.vercel.app/api/mcp
 
 Then ask things like "What time is 3 PM Tokyo in Lisbon?" or "Plan a weekly call for 8 weeks that's fair to everyone". Tools like n8n, Zapier and Make can call the same features as plain web links. The [README](../README.md#use-it-in-your-workflows) lists every link with examples.
 
+**Open Two Clocks with two places filled in.** Add the places to the app's address, and a date and time if you like. This is handy for an "Open in Two Clocks" button in an email app or a doc:
+
+```
+https://two-clocks-gamma.vercel.app/?from=Hanoi&to=New+York&date=2026-12-09&time=09:30
+```
+
+Places can be cities, countries, time zone names or older names, just as when you type them. Leave out `from` to start from where you are, and leave out the date and time to open at the current time. The [README](../README.md#open-the-app-with-two-places-filled-in) explains each part.
+
 ## 12. Privacy
 
 There are no accounts and no database. Your appointments and where you are stay on your own device. A shared link carries the meeting inside the link itself, so only the people you send it to can see it. The weather comes from Open-Meteo, which gets only the map position of the city and the date.

@@ -13,6 +13,7 @@ import { DEFAULT_FROM, FALLBACK_TO, canonicalZone, choosePlace, placeNames, plai
 import { aheadText, convert, dayBar, localMoment, shiftText, type HourKind } from './time';
 import { DEADLINE_MINUTES, embedCode, embedUrl, googleCalendarUrl, icsFile, icsFileMany, icsFileName, parseShared, shareUrl, endOf, type Meeting } from './calendar';
 import { fairRotation, timeLeftText, type Rotation } from './plan';
+import { findPlace, parsePlacesLink } from './placesLink';
 import { markSvg, startMark } from './mark';
 import { THEME_NAME, getTheme, nextTheme, setTheme, watchTheme } from './theme';
 import { teamMessage } from './team';
@@ -964,6 +965,37 @@ function openFromLink() {
   importShared(m);
 }
 
+/**
+ * A link that fills in the two places, such as /?from=Hanoi&to=New+York&date=2026-12-09&time=09:30.
+ * Each place is looked up like a place someone typed. A place that can't be found is left as it was.
+ */
+async function openPlacesLink() {
+  const link = parsePlacesLink(location.search);
+  if (!link) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  await loadCities();
+  const search = searchPlaces ?? searchZones;
+  const missed: string[] = [];
+  const find = (q?: string) => {
+    if (!q) return null;
+    const p = findPlace(q, search);
+    if (!p) { missed.push(q); return null; }
+    if (p.place !== undefined) choosePlace(p.id, p.place);
+    remember(p.id);
+    return p.id;
+  };
+  const from = find(link.from) ?? state.from;
+  const to = find(link.to) ?? state.to;
+  savePlaceNames(placeNames());
+  if (link.date || link.time) {
+    const now = nowIn(from);
+    Object.assign(state, { live: false, date: link.date ?? now.date, time: link.time ?? now.time });
+  }
+  setPlaces(from, to);
+  if (missed.length) toast(`Couldn't find ${missed.map((q) => `“${q}”`).join(' or ')}. Type it in the box.`);
+  else if (link.badWhen) toast("The link's date or time wasn't right, so it shows now");
+}
+
 /** A link shared to the installed app from another app's Share menu (Android and computers). */
 function openFromShareTarget() {
   const q = new URLSearchParams(location.search);
@@ -1039,6 +1071,7 @@ renderAppts();
 renderShared();
 showInstallNote();
 go('convert');
+void openPlacesLink();
 openFromLink();
 openFromShareTarget();
 window.addEventListener('hashchange', openFromLink);
